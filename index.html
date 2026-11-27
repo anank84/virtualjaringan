@@ -1,0 +1,2808 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIRTUAL NETWORK LAB – TJKT | SMK Negeri 1 Kota Sorong</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace']
+                    },
+                    colors: {
+                        cyber: {
+                            bg: '#090d16',
+                            panel: '#111827',
+                            card: '#1e293b',
+                            border: '#334155',
+                            accent: '#06b6d4',
+                            accentHover: '#0891b2',
+                            success: '#10b981',
+                            warning: '#f59e0b',
+                            danger: '#ef4444'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar & Animations */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 8px rgba(6, 182, 212, 0.4); }
+            50% { box-shadow: 0 0 18px rgba(6, 182, 212, 0.8); }
+        }
+        .glow-active { animation: pulseGlow 2.5s infinite; }
+
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -24; }
+        }
+        .animate-packet {
+            stroke-dasharray: 6 6;
+            animation: dashFlow 0.8s linear infinite;
+        }
+
+        .grid-bg {
+            background-size: 24px 24px;
+            background-image: 
+                linear-gradient(to right, rgba(51, 65, 85, 0.25) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(51, 65, 85, 0.25) 1px, transparent 1px);
+        }
+
+        @media print {
+            body * { visibility: hidden; }
+            #printable-report, #printable-report * { visibility: visible; }
+            #printable-report { position: absolute; left: 0; top: 0; width: 100%; background: white !important; color: black !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-cyber-bg text-slate-100 font-sans antialiased selection:bg-cyan-500 selection:text-white overflow-x-hidden">
+
+    <!-- NOTIFICATION TOAST (Replaces alert/confirm) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- CUSTOM CONFIRMATION MODAL -->
+    <div id="custom-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-cyber-panel border border-cyber-border rounded-xl max-w-md w-full p-6 shadow-2xl">
+            <h3 id="modal-title" class="text-lg font-bold text-cyan-400 mb-2">Konfirmasi</h3>
+            <p id="modal-message" class="text-slate-300 text-sm mb-6">Apakah Anda yakin?</p>
+            <div class="flex justify-end gap-3">
+                <button id="modal-cancel" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm font-medium transition">Batal</button>
+                <button id="modal-confirm" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP SHELL -->
+    <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row hidden">
+        
+        <!-- SIDEBAR NAVIGATION -->
+        <aside id="sidebar" class="w-full lg:w-72 bg-cyber-panel border-b lg:border-b-0 lg:border-r border-cyber-border flex flex-col justify-between shrink-0 z-30">
+            <div>
+                <!-- Brand & School Identity -->
+                <div class="p-4 border-b border-cyber-border flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-sm tracking-wide text-white leading-tight">VIRTUAL NETWORK LAB</h1>
+                            <span class="text-xs font-mono text-cyan-400 font-semibold">TJKT • FASE E • KELAS X</span>
+                        </div>
+                    </div>
+                    <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg bg-slate-800 text-slate-300">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                </div>
+
+                <!-- Active Student Profile Banner -->
+                <div class="p-4 bg-slate-900/60 border-b border-cyber-border">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Siswa Aktif</span>
+                        <span class="px-2 py-0.5 text-[10px] rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">OFFLINE READY</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p id="sidebar-student-name" class="font-semibold text-sm text-white truncate max-w-[140px]">Siswa TJKT</p>
+                            <p id="sidebar-student-class" class="text-xs text-slate-400">X TJKT 1</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="openProfileModal()" title="Edit Profil" class="text-xs px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 transition">Edit</button>
+                            <button onclick="logoutStudent()" title="Keluar / Ganti Akun Siswa" class="text-xs px-2 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-500/30 transition">Keluar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav id="nav-links" class="hidden lg:flex flex-col p-3 gap-1">
+                    <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                        <span>📊</span> <span>1. Dashboard Utama</span>
+                    </button>
+                    <button onclick="navigate('materi')" data-nav="materi" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition text-left">
+                        <span>📚</span> <span>2. Materi Interaktif</span>
+                    </button>
+                    <button onclick="navigate('simulator')" data-nav="simulator" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition text-left">
+                        <span>🔌</span> <span>3. Virtual Net Simulator</span>
+                    </button>
+                    <button onclick="navigate('ipconfig')" data-nav="ipconfig" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition text-left">
+                        <span>🌐</span> <span>4. Praktik Konfigurasi IP</span>
+                    </button>
+                    <button onclick="navigate('misi')" data-nav="misi" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition text-left">
+                        <span>🎯</span> <span>5. Tantangan Misi (7 Level)</span>
+                    </button>
+                    <button onclick="navigate('ujian')" data-nav="ujian" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition text-left">
+                        <span>📝</span> <span>6. Bank Soal & Ujian</span>
+                    </button>
+                    <button onclick="navigate('nilai')" data-nav="nilai" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition text-left">
+                        <span>🏆</span> <span>7. Rapor & Sistem Penilaian</span>
+                    </button>
+                    <button onclick="navigate('guru')" data-nav="guru" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-400 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/30 transition text-left mt-2">
+                        <span>👨‍🏫</span> <span>8. Dashboard Guru</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- School Footer Metadata -->
+            <div class="hidden lg:block p-4 border-t border-cyber-border text-[11px] text-slate-400 space-y-1 bg-slate-950/40">
+                <p class="font-bold text-slate-200">SMK Negeri 1 Kota Sorong</p>
+                <p>Prog. Keahlian: TJKT</p>
+                <p>Mapel: Dasar-Dasar TJKT</p>
+                <p class="text-cyan-400 pt-1">Guru: Anang Susilo Utomo, S.T.</p>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <main class="flex-1 flex flex-col min-w-0">
+            <!-- Top Status Bar -->
+            <header class="bg-cyber-panel/80 backdrop-blur border-b border-cyber-border px-4 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                    <h2 id="topbar-title" class="font-bold text-base lg:text-lg text-white">Dashboard Utama Laboratorium</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="navigate('materi')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">Mulai Belajar</button>
+                    <button onclick="navigate('simulator')" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white shadow transition">Masuk Laboratorium</button>
+                    <button onclick="navigate('nilai')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-xs font-medium transition">Lihat Nilai</button>
+                    <button onclick="logoutStudent()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-medium transition">🚪 Keluar Siswa</button>
+                </div>
+            </header>
+
+            <!-- Dynamic View Container -->
+            <div id="view-container" class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto"></div>
+        </main>
+    </div>
+
+    <!-- STUDENT LOGIN SCREEN -->
+    <div id="student-login-screen" class="min-h-screen flex items-center justify-center p-4 lg:p-8 relative overflow-hidden">
+        <!-- Decorative Background Grid -->
+        <div class="absolute inset-0 grid-bg opacity-40 pointer-events-none"></div>
+        <div class="absolute -top-24 -left-24 w-96 h-96 bg-cyan-600/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-blue-600/15 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 bg-cyber-panel border border-cyber-border rounded-3xl shadow-2xl overflow-hidden">
+            <!-- Left Branding Panel -->
+            <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-cyan-950/80 to-slate-950 p-6 lg:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-cyber-border">
+                <div class="space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
+                    </div>
+                    <div>
+                        <span class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono uppercase">Laboratorium Virtual TJKT</span>
+                        <h1 class="text-2xl font-extrabold text-white mt-2 tracking-tight">VIRTUAL NETWORK LAB</h1>
+                        <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                            Portal Praktikum Digital Dasar-Dasar Teknik Jaringan Komputer dan Telekomunikasi (Fase E – Kelas X).
+                        </p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 space-y-1.5 text-xs">
+                        <p class="font-bold text-cyan-400">🏫 SMK Negeri 1 Kota Sorong</p>
+                        <p class="text-slate-300">Program Keahlian: TJKT</p>
+                        <p class="text-slate-400">Guru: Anang Susilo Utomo, S.T.</p>
+                    </div>
+                </div>
+
+                <div class="pt-6 mt-6 border-t border-slate-800/80 flex items-center justify-between">
+                    <span class="text-[11px] text-slate-400">Akses Khusus Guru?</span>
+                    <button onclick="enterAsTeacherFromLogin()" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 text-xs font-semibold transition">
+                        👨‍🏫 Login Guru
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Login Form Panel -->
+            <div class="lg:col-span-7 p-6 lg:p-8 flex flex-col justify-center">
+                <div class="mb-6">
+                    <h2 class="text-xl font-bold text-white">Login Praktikan Siswa</h2>
+                    <p class="text-xs text-slate-400 mt-1">Masukkan Nama Lengkap dan pilih Kelas Anda untuk masuk ke laboratorium.</p>
+                </div>
+
+                <!-- Simplified Student Login Form (Nama & Kelas Only) -->
+                <form id="form-student-login" onsubmit="handleSimpleStudentLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nama Lengkap Siswa</label>
+                        <input id="login-student-name" list="registered-students-list" type="text" required placeholder="Ketik atau pilih nama lengkap siswa..."
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-500 focus:outline-none">
+                        <datalist id="registered-students-list"></datalist>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Kelas (Fase E)</label>
+                        <select id="login-student-class" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-500 focus:outline-none">
+                            <option value="X TJKT 1">X TJKT 1</option>
+                            <option value="X TJKT 2">X TJKT 2</option>
+                            <option value="X TJKT 3">X TJKT 3</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 transition mt-2">
+                        🚀 Masuk ke Laboratorium Virtual
+                    </button>
+                </form>
+
+                <p class="text-[11px] text-slate-400 text-center mt-5">
+                    Data nilai dan progress praktikum otomatis tersimpan dan terhubung dengan Nama & Kelas Anda.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- STUDENT PROFILE MODAL -->
+    <div id="profile-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-cyber-panel border border-cyber-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-1">Identitas Praktikan SMK</h3>
+            <p class="text-xs text-slate-400 mb-4">Data tersimpan otomatis di perangkat untuk rekap nilai laboratorium.</p>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Nama Lengkap Siswa</label>
+                    <input id="input-student-name" type="text" placeholder="Contoh: Ahmad Fauzi" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Kelas (Fase E)</label>
+                    <select id="input-student-class" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-500 focus:outline-none">
+                        <option value="X TJKT 1">X TJKT 1</option>
+                        <option value="X TJKT 2">X TJKT 2</option>
+                        <option value="X TJKT 3">X TJKT 3</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="closeProfileModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm">Tutup</button>
+                    <button onclick="saveStudentProfile()" class="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm">Simpan Identitas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- APPLICATION SCRIPT -->
+    <script>
+        /* ============================================================================
+           1. STATE MANAGEMENT & LOCAL STORAGE PERSISTENCE
+           ============================================================================ */
+        const STORAGE_KEY = 'vnl_tjkt_sorong_v1';
+
+        const defaultStudentData = {
+            name: 'Siswa Praktikan',
+            nis: '1234',
+            className: 'X TJKT 1',
+            materiDone: { PAN: false, LAN: false, WLAN: false, MAN: false, WAN: false },
+            materiQuizScores: { PAN: 0, LAN: 0, WLAN: 0, MAN: 0, WAN: 0 },
+            simPraktikDone: { 1: false, 2: false, 3: false, 4: false, 5: false },
+            ipPraktikScore: 0,
+            misiStars: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 },
+            ujianScore: 0,
+            ujianHistory: [],
+            lastActive: new Date().toLocaleString('id-ID')
+        };
+
+        let appState = {
+            currentStudentId: 'stu_default',
+            studentLoggedIn: false,
+            students: {
+                'stu_default': JSON.parse(JSON.stringify(defaultStudentData)),
+                'stu_demo1': {
+                    name: 'Budi Santoso',
+                    nis: '1234',
+                    className: 'X TJKT 1',
+                    materiDone: { PAN: true, LAN: true, WLAN: true, MAN: false, WAN: false },
+                    materiQuizScores: { PAN: 100, LAN: 100, WLAN: 80, MAN: 0, WAN: 0 },
+                    simPraktikDone: { 1: true, 2: true, 3: false, 4: false, 5: false },
+                    ipPraktikScore: 85,
+                    misiStars: { 1: 3, 2: 3, 3: 2, 4: 0, 5: 0, 6: 0, 7: 0 },
+                    ujianScore: 82,
+                    ujianHistory: [],
+                    lastActive: '26/11/2026 10:15'
+                },
+                'stu_demo2': {
+                    name: 'Siti Rahmawati',
+                    nis: '1234',
+                    className: 'X TJKT 2',
+                    materiDone: { PAN: true, LAN: true, WLAN: true, MAN: true, WAN: true },
+                    materiQuizScores: { PAN: 100, LAN: 100, WLAN: 100, MAN: 90, WAN: 100 },
+                    simPraktikDone: { 1: true, 2: true, 3: true, 4: true, 5: true },
+                    ipPraktikScore: 95,
+                    misiStars: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2, 7: 3 },
+                    ujianScore: 92,
+                    ujianHistory: [],
+                    lastActive: '27/11/2026 08:40'
+                }
+            },
+            teacherLoggedIn: false
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = { ...appState, ...parsed };
+                }
+            } catch (e) {
+                console.error('Gagal memuat state:', e);
+            }
+            updateSidebarProfile();
+        }
+
+        function saveState() {
+            try {
+                const stu = getCurrentStudent();
+                stu.lastActive = new Date().toLocaleString('id-ID');
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                updateSidebarProfile();
+            } catch (e) {
+                console.error('Gagal menyimpan state:', e);
+            }
+        }
+
+        function getCurrentStudent() {
+            if (!appState.students[appState.currentStudentId]) {
+                appState.students[appState.currentStudentId] = JSON.parse(JSON.stringify(defaultStudentData));
+            }
+            return appState.students[appState.currentStudentId];
+        }
+
+        function updateSidebarProfile() {
+            const stu = getCurrentStudent();
+            document.getElementById('sidebar-student-name').textContent = stu.name;
+            document.getElementById('sidebar-student-class').textContent = stu.className;
+        }
+
+        /* ============================================================================
+           1B. STUDENT LOGIN & AUTHENTICATION CONTROLLER
+           ============================================================================ */
+        function syncAuthView() {
+            const loginScreen = document.getElementById('student-login-screen');
+            const appShell = document.getElementById('app-shell');
+
+            if (appState.studentLoggedIn || appState.teacherLoggedIn) {
+                loginScreen.classList.add('hidden');
+                appShell.classList.remove('hidden');
+                updateSidebarProfile();
+            } else {
+                appShell.classList.add('hidden');
+                loginScreen.classList.remove('hidden');
+                populateLoginStudentDatalist();
+            }
+        }
+
+        function populateLoginStudentDatalist() {
+            const datalistEl = document.getElementById('registered-students-list');
+            if (!datalistEl) return;
+            datalistEl.innerHTML = Object.values(appState.students)
+                .map(s => `<option value="${s.name}">${s.className}</option>`)
+                .join('');
+        }
+
+        function handleSimpleStudentLogin(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('login-student-name').value.trim();
+            const classInput = document.getElementById('login-student-class').value;
+
+            if (!nameInput) {
+                showToast('Nama lengkap siswa wajib diisi!', 'warning');
+                return;
+            }
+
+            // Cari apakah siswa dengan nama & kelas tersebut sudah terdaftar
+            const existingEntry = Object.entries(appState.students).find(
+                ([_, s]) => s.name.toLowerCase() === nameInput.toLowerCase() && s.className === classInput
+            );
+
+            if (existingEntry) {
+                appState.currentStudentId = existingEntry[0];
+            } else {
+                const newId = 'stu_' + Date.now();
+                const newStu = JSON.parse(JSON.stringify(defaultStudentData));
+                newStu.name = nameInput;
+                newStu.className = classInput;
+                appState.students[newId] = newStu;
+                appState.currentStudentId = newId;
+            }
+
+            appState.studentLoggedIn = true;
+            saveState();
+            syncAuthView();
+            navigate('dashboard');
+            showToast(`Selamat datang, ${nameInput} (${classInput})!`, 'success');
+        }
+
+        /* ============================================================================
+           1B. STUDENT LOGIN & AUTHENTICATION CONTROLLER
+           ============================================================================ */
+        function syncAuthView() {
+            const loginScreen = document.getElementById('student-login-screen');
+            const appShell = document.getElementById('app-shell');
+
+            if (appState.studentLoggedIn || appState.teacherLoggedIn) {
+                loginScreen.classList.add('hidden');
+                appShell.classList.remove('hidden');
+                updateSidebarProfile();
+            } else {
+                appShell.classList.add('hidden');
+                loginScreen.classList.remove('hidden');
+                populateLoginStudentSelect();
+            }
+        }
+
+        function switchLoginTab(tab) {
+            const tabExisting = document.getElementById('tab-login-existing');
+            const tabNew = document.getElementById('tab-login-new');
+            const formExisting = document.getElementById('form-login-existing');
+            const formNew = document.getElementById('form-login-new');
+
+            if (tab === 'existing') {
+                tabExisting.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-cyan-600 text-white transition';
+                tabNew.className = 'flex-1 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+                formExisting.classList.remove('hidden');
+                formNew.classList.add('hidden');
+                populateLoginStudentSelect();
+            } else {
+                tabNew.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white transition';
+                tabExisting.className = 'flex-1 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+                formNew.classList.remove('hidden');
+                formExisting.classList.add('hidden');
+            }
+        }
+
+        function populateLoginStudentSelect() {
+            const filterCls = document.getElementById('login-filter-class')?.value || 'ALL';
+            const selectEl = document.getElementById('login-student-select');
+            if (!selectEl) return;
+
+            const entries = Object.entries(appState.students).filter(([_, s]) => filterCls === 'ALL' || s.className === filterCls);
+            if (entries.length === 0) {
+                selectEl.innerHTML = `<option value="">-- Belum ada siswa di kelas ${filterCls} --</option>`;
+                return;
+            }
+            selectEl.innerHTML = entries.map(([id, s]) => `
+                <option value="${id}" ${id === appState.currentStudentId ? 'selected' : ''}>
+                    ${s.name} (${s.className}) ${s.nis ? '— NIS: ' + s.nis : ''}
+                </option>
+            `).join('');
+        }
+
+        function handleExistingStudentLogin(e) {
+            e.preventDefault();
+            const selectedId = document.getElementById('login-student-select').value;
+            const inputPin = document.getElementById('login-student-pin').value.trim();
+
+            if (!selectedId || !appState.students[selectedId]) {
+                showToast('Silakan pilih nama siswa atau daftar akun baru terlebih dahulu!', 'warning');
+                return;
+            }
+
+            const targetStu = appState.students[selectedId];
+            const validPin = targetStu.nis || '1234';
+            if (inputPin !== '' && inputPin !== validPin && inputPin !== '1234') {
+                showToast(`NIS / PIN salah! Gunakan NIS terdaftar (${validPin}) atau PIN standar 1234.`, 'error');
+                return;
+            }
+
+            appState.currentStudentId = selectedId;
+            appState.studentLoggedIn = true;
+            document.getElementById('login-student-pin').value = '';
+            saveState();
+            syncAuthView();
+            navigate('dashboard');
+            showToast(`Berhasil masuk sebagai ${targetStu.name} (${targetStu.className})!`, 'success');
+        }
+
+        function handleNewStudentRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-student-name').value.trim();
+            const cls = document.getElementById('reg-student-class').value;
+            const nis = document.getElementById('reg-student-nis').value.trim() || '1234';
+
+            if (!name) {
+                showToast('Nama lengkap siswa wajib diisi!', 'error');
+                return;
+            }
+
+            const newId = 'stu_' + Date.now();
+            const newStu = JSON.parse(JSON.stringify(defaultStudentData));
+            newStu.name = name;
+            newStu.className = cls;
+            newStu.nis = nis;
+
+            appState.students[newId] = newStu;
+            appState.currentStudentId = newId;
+            appState.studentLoggedIn = true;
+
+            document.getElementById('reg-student-name').value = '';
+            document.getElementById('reg-student-nis').value = '';
+            saveState();
+            syncAuthView();
+            navigate('dashboard');
+            showToast(`Akun berhasil dibuat! Selamat belajar, ${name}!`, 'success');
+        }
+
+        function logoutStudent() {
+            showConfirm('Keluar dari Sesi Siswa', 'Anda akan kembali ke halaman Login Siswa. Progress belajar Anda sudah tersimpan otomatis.', () => {
+                if (activeInterval) {
+                    clearInterval(activeInterval);
+                    activeInterval = null;
+                }
+                appState.studentLoggedIn = false;
+                saveState();
+                syncAuthView();
+                showToast('Anda telah keluar dari sesi siswa.', 'info');
+            });
+        }
+
+        function enterAsTeacherFromLogin() {
+            appState.studentLoggedIn = true;
+            syncAuthView();
+            navigate('guru');
+        }
+
+        /* ============================================================================
+           2. UI UTILITIES (TOAST, MODAL, NAVIGATION)
+           ============================================================================ */
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                info: 'bg-slate-800 border-cyan-500 text-cyan-200',
+                success: 'bg-emerald-950 border-emerald-500 text-emerald-200',
+                warning: 'bg-amber-950 border-amber-500 text-amber-200',
+                error: 'bg-rose-950 border-rose-500 text-rose-200'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 transition-all transform translate-y-0 ${colors[type] || colors.info}`;
+            el.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '❌' : type === 'warning' ? '⚠️' : 'ℹ️'}</span><span>${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            document.getElementById('modal-cancel').onclick = cleanup;
+            document.getElementById('modal-confirm').onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+        }
+
+        function openProfileModal() {
+            const stu = getCurrentStudent();
+            document.getElementById('input-student-name').value = stu.name;
+            document.getElementById('input-student-class').value = stu.className;
+            document.getElementById('profile-modal').classList.remove('hidden');
+            document.getElementById('profile-modal').classList.add('flex');
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profile-modal').classList.add('hidden');
+            document.getElementById('profile-modal').classList.remove('flex');
+        }
+
+        function saveStudentProfile() {
+            const name = document.getElementById('input-student-name').value.trim();
+            const cls = document.getElementById('input-student-class').value;
+            if (!name) {
+                showToast('Nama siswa tidak boleh kosong!', 'error');
+                return;
+            }
+            const stu = getCurrentStudent();
+            stu.name = name;
+            stu.className = cls;
+            saveState();
+            closeProfileModal();
+            showToast(`Selamat datang di Lab Virtual, ${name}!`, 'success');
+            if (currentRoute === 'dashboard') renderDashboard();
+        }
+
+        // Mobile Nav Toggle
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            const nav = document.getElementById('nav-links');
+            nav.classList.toggle('hidden');
+            nav.classList.toggle('flex');
+        });
+
+        let currentRoute = 'dashboard';
+        let activeInterval = null;
+
+        function navigate(route) {
+            if (activeInterval) {
+                clearInterval(activeInterval);
+                activeInterval = null;
+            }
+            currentRoute = route;
+
+            // Mobile auto-close menu
+            if (window.innerWidth < 1024) {
+                document.getElementById('nav-links').classList.add('hidden');
+                document.getElementById('nav-links').classList.remove('flex');
+            }
+
+            // Update active button state
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.nav === route) {
+                    btn.className = 'nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left bg-cyan-500/15 text-cyan-400 border border-cyan-500/30';
+                } else {
+                    btn.className = 'nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition text-left';
+                }
+            });
+
+            const titles = {
+                dashboard: '1. Dashboard Utama Laboratorium Virtual',
+                materi: '2. Materi Interaktif Jaringan Komputer (PAN – WAN)',
+                simulator: '3. Virtual Network Simulator (Drag & Drop Lab)',
+                ipconfig: '4. Laboratorium Konfigurasi IP Address & Subnetting',
+                misi: '5. Tantangan Misi Jaringan (7 Level Interaktif)',
+                ujian: '6. Bank Soal & Ujian Akhir (Otomatis & Acak)',
+                nilai: '7. Rapor Kompetensi & Sistem Penilaian Akhir',
+                guru: '8. Dashboard Monitoring Guru TJKT'
+            };
+            document.getElementById('topbar-title').textContent = titles[route] || 'Virtual Network Lab';
+
+            switch (route) {
+                case 'dashboard': renderDashboard(); break;
+                case 'materi': renderMateri(); break;
+                case 'simulator': renderSimulator(); break;
+                case 'ipconfig': renderIpConfig(); break;
+                case 'misi': renderMisi(); break;
+                case 'ujian': renderUjian(); break;
+                case 'nilai': renderNilai(); break;
+                case 'guru': renderGuru(); break;
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* ============================================================================
+           3. SCORE & PROGRESS CALCULATION ENGINE (MODUL 8)
+           ============================================================================ */
+        function calculateGrades(stu) {
+            // 1. Pemahaman Materi (20%): Rata-rata kuis 5 materi
+            const mScores = Object.values(stu.materiQuizScores);
+            const avgMateri = mScores.reduce((a, b) => a + b, 0) / 5;
+
+            // 2. Praktik Simulasi (40%): 5 Skenario Lab (70%) + Praktik IP (30%)
+            const simDoneCount = Object.values(stu.simPraktikDone).filter(Boolean).length;
+            const simLabScore = (simDoneCount / 5) * 100;
+            const avgPraktik = (simLabScore * 0.7) + (stu.ipPraktikScore * 0.3);
+
+            // 3. Tantangan Misi (20%): Total bintang dari 7 level (maks 21 bintang)
+            const totalStars = Object.values(stu.misiStars).reduce((a, b) => a + b, 0);
+            const avgMisi = (totalStars / 21) * 100;
+
+            // 4. Ujian Akhir (20%)
+            const avgUjian = stu.ujianScore || 0;
+
+            // Nilai Akhir Terbobot
+            const finalScore = Math.round((avgMateri * 0.20) + (avgPraktik * 0.40) + (avgMisi * 0.20) + (avgUjian * 0.20));
+
+            let predikat = 'Perlu Bimbingan';
+            let badgeColor = 'text-rose-400 bg-rose-500/10 border-rose-500/30';
+            if (finalScore >= 90) {
+                predikat = 'Sangat Baik';
+                badgeColor = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30';
+            } else if (finalScore >= 80) {
+                predikat = 'Baik';
+                badgeColor = 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30';
+            } else if (finalScore >= 75) {
+                predikat = 'Cukup';
+                badgeColor = 'text-amber-400 bg-amber-500/10 border-amber-500/30';
+            }
+
+            // Overall Progress %
+            const materiDoneCount = Object.values(stu.materiDone).filter(Boolean).length;
+            const misiDoneCount = Object.values(stu.misiStars).filter(s => s > 0).length;
+            const totalItems = 5 + 5 + 1 + 7 + 1; // 19 milestones
+            const completedItems = materiDoneCount + simDoneCount + (stu.ipPraktikScore >= 75 ? 1 : 0) + misiDoneCount + (stu.ujianScore >= 75 ? 1 : 0);
+            const progressPct = Math.round((completedItems / totalItems) * 100);
+
+            return {
+                avgMateri: Math.round(avgMateri),
+                avgPraktik: Math.round(avgPraktik),
+                avgMisi: Math.round(avgMisi),
+                avgUjian: Math.round(avgUjian),
+                finalScore,
+                predikat,
+                badgeColor,
+                materiDoneCount,
+                simDoneCount,
+                totalStars,
+                progressPct
+            };
+        }
+
+        /* ============================================================================
+           4. MODUL 1 – DASHBOARD UTAMA
+           ============================================================================ */
+        function renderDashboard() {
+            const stu = getCurrentStudent();
+            const g = calculateGrades(stu);
+            const container = document.getElementById('view-container');
+
+            container.innerHTML = `
+                <div class="space-y-6">
+                    <!-- Hero Banner -->
+                    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-cyan-950/60 to-slate-900 border border-cyan-500/30 p-6 lg:p-8 shadow-xl">
+                        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                            <div class="space-y-2 max-w-2xl">
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-mono">
+                                    <span>SMK NEGERI 1 KOTA SORONG</span> • <span>FASE E KELAS X TJKT</span>
+                                </div>
+                                <h1 class="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
+                                    Selamat Datang, <span class="text-cyan-400">${stu.name}</span>!
+                                </h1>
+                                <p class="text-slate-300 text-sm leading-relaxed">
+                                    Laboratorium Virtual Dasar-Dasar Teknik Jaringan Komputer dan Telekomunikasi. Pelajari konsep PAN, LAN, WLAN, MAN, WAN, rakit topologi jaringan, konfigurasi IP Address, dan selesaikan misi praktik secara interaktif.
+                                </p>
+                                <div class="flex flex-wrap gap-3 pt-3">
+                                    <button onclick="navigate('materi')" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm shadow-lg shadow-cyan-500/25 transition flex items-center gap-2">
+                                        <span>📚</span> Mulai Belajar
+                                    </button>
+                                    <button onclick="navigate('simulator')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm border border-slate-600 transition flex items-center gap-2">
+                                        <span>🔌</span> Masuk Laboratorium
+                                    </button>
+                                    <button onclick="navigate('misi')" class="px-4 py-2.5 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white font-semibold text-sm transition flex items-center gap-2">
+                                        <span>🎯</span> Mulai Praktik Misi
+                                    </button>
+                                    <button onclick="navigate('ujian')" class="px-4 py-2.5 rounded-xl bg-amber-600/80 hover:bg-amber-500 text-white font-semibold text-sm transition flex items-center gap-2">
+                                        <span>📝</span> Ikuti Ujian
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Progress Ring Card -->
+                            <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-5 flex items-center gap-5 shrink-0">
+                                <div class="relative w-24 h-24 flex items-center justify-center">
+                                    <svg class="w-24 h-24 transform -rotate-90" viewBox="0 0 100 100">
+                                        <circle cx="50" cy="50" r="42" stroke="#1e293b" stroke-width="10" fill="none"/>
+                                        <circle cx="50" cy="50" r="42" stroke="#06b6d4" stroke-width="10" fill="none"
+                                            stroke-dasharray="264" stroke-dashoffset="${264 - (264 * g.progressPct / 100)}" stroke-linecap="round"/>
+                                    </svg>
+                                    <span class="absolute text-xl font-bold text-white">${g.progressPct}%</span>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-slate-400 uppercase font-semibold">Progress Belajar</p>
+                                    <p class="text-lg font-bold text-cyan-400">${stu.className}</p>
+                                    <p class="text-xs text-slate-300 mt-1">Nilai Akhir: <strong class="text-white">${g.finalScore}</strong> (${g.predikat})</p>
+                                    <button onclick="openProfileModal()" class="mt-2 text-xs text-cyan-400 underline hover:text-cyan-300">Ubah Nama / Kelas</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KPI Metrics Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-5">
+                            <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                                <span>MATERI DISELESAIKAN</span>
+                                <span class="text-lg">📚</span>
+                            </div>
+                            <p class="text-2xl font-bold text-white">${g.materiDoneCount} <span class="text-sm font-normal text-slate-400">/ 5 Topik</span></p>
+                            <p class="text-xs text-cyan-400 mt-1">Rata-rata Kuis: ${g.avgMateri}</p>
+                        </div>
+
+                        <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-5">
+                            <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                                <span>PRAKTIK SIMULATOR</span>
+                                <span class="text-lg">🔌</span>
+                            </div>
+                            <p class="text-2xl font-bold text-white">${g.simDoneCount} <span class="text-sm font-normal text-slate-400">/ 5 Skenario</span></p>
+                            <p class="text-xs text-emerald-400 mt-1">Skor Praktik IP: ${stu.ipPraktikScore}</p>
+                        </div>
+
+                        <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-5">
+                            <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                                <span>BINTANG MISI JARINGAN</span>
+                                <span class="text-lg">⭐</span>
+                            </div>
+                            <p class="text-2xl font-bold text-amber-400">${g.totalStars} <span class="text-sm font-normal text-slate-400">/ 21 Bintang</span></p>
+                            <p class="text-xs text-slate-400 mt-1">7 Level Tantangan</p>
+                        </div>
+
+                        <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-5">
+                            <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                                <span>NILAI UJIAN AKHIR</span>
+                                <span class="text-lg">🎓</span>
+                            </div>
+                            <p class="text-2xl font-bold text-white">${stu.ujianScore} <span class="text-sm font-normal text-slate-400">/ 100</span></p>
+                            <p class="text-xs ${stu.ujianScore >= 75 ? 'text-emerald-400' : 'text-amber-400'} mt-1">KKM / Batas Lulus: 75</p>
+                        </div>
+                    </div>
+
+                    <!-- Panduan Penggunaan & Tujuan Pembelajaran -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-6">
+                            <h3 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+                                <span class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm">🧭</span>
+                                Petunjuk Penggunaan Laboratorium Virtual
+                            </h3>
+                            <ol class="space-y-3 text-sm text-slate-300 list-decimal list-inside">
+                                <li><strong class="text-white">Atur Identitas:</strong> Pastikan nama lengkap dan kelas Anda sudah benar di pojok kiri atas.</li>
+                                <li><strong class="text-white">Pelajari Materi (Modul 2):</strong> Baca kelima jenis jaringan (PAN, LAN, WLAN, MAN, WAN), jalankan simulasi mini, dan kerjakan kuis pemahaman.</li>
+                                <li><strong class="text-white">Praktik Simulator (Modul 3):</strong> Tarik perangkat ke kanvas, hubungkan dengan kabel UTP/Fiber/Wireless, lalu uji koneksi dengan tombol <em>Ping</em>.</li>
+                                <li><strong class="text-white">Konfigurasi IP (Modul 4):</strong> Latih pengaturan IP Static/DHCP, Subnet Mask, Gateway, dan analisis troubleshooting kesalahan IP.</li>
+                                <li><strong class="text-white">Selesaikan Misi & Ujian (Modul 5 & 6):</strong> Kumpulkan bintang di 7 level misi dan ikuti ujian akhir untuk memperoleh nilai rapor.</li>
+                            </ol>
+                        </div>
+
+                        <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-6 flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+                                    <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm">🎯</span>
+                                    Capaian & Tujuan Pembelajaran (Fase E)
+                                </h3>
+                                <ul class="space-y-2 text-xs lg:text-sm text-slate-300">
+                                    <li class="flex items-start gap-2"><span class="text-cyan-400">✔</span> Memahami pengertian dasar jaringan komputer dan telekomunikasi.</li>
+                                    <li class="flex items-start gap-2"><span class="text-cyan-400">✔</span> Membedakan cakupan & karakteristik PAN, LAN, WLAN, MAN, dan WAN.</li>
+                                    <li class="flex items-start gap-2"><span class="text-cyan-400">✔</span> Mengenali fungsi perangkat jaringan (Switch, Router, AP, Modem, NIC).</li>
+                                    <li class="flex items-start gap-2"><span class="text-cyan-400">✔</span> Merancang topologi sederhana dan melakukan simulasi koneksi jaringan.</li>
+                                    <li class="flex items-start gap-2"><span class="text-cyan-400">✔</span> Mengidentifikasi dan memperbaiki kesalahan konfigurasi jaringan & IP.</li>
+                                </ul>
+                            </div>
+                            <div class="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                                <span>Guru Pengampu: <strong class="text-slate-200">Anang Susilo Utomo, S.T.</strong></span>
+                                <span>SMKN 1 Kota Sorong</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ============================================================================
+           5. MODUL 2 – MATERI INTERAKTIF JARINGAN KOMPUTER
+           ============================================================================ */
+        const materiDatabase = {
+            PAN: {
+                code: 'PAN',
+                title: 'Personal Area Network (PAN)',
+                range: '1 – 10 Meter (Ruang Pribadi)',
+                definition: 'Personal Area Network (PAN) adalah jaringan komputer dan perangkat digital yang digunakan untuk komunikasi antarperangkat pribadi milik satu individu dalam jarak sangat dekat.',
+                characteristics: [
+                    'Jangkauan sangat terbatas (umumnya di bawah 10 meter).',
+                    'Konsumsi daya listrik sangat rendah (Low Energy).',
+                    'Tidak memerlukan infrastruktur jaringan kompleks seperti router besar.',
+                    'Umumnya menggunakan teknologi nirkabel jarak pendek (Bluetooth, Infrared, NFC) atau kabel USB.'
+                ],
+                examples: 'Menghubungkan Smartphone ke Headset TWS/Bluetooth, Smartwatch ke HP, Laptop ke Mouse/Keyboard Wireless, dan transfer file via Bluetooth.',
+                pros: ['Sangat praktis dan mudah dikonfigurasi (pairing cepat).', 'Hemat daya baterai dan biaya murah.', 'Mobilitas tinggi karena tanpa kabel.'],
+                cons: ['Jarak jangkauan sangat pendek.', 'Kecepatan transfer data relatif terbatas dibanding LAN.', 'Rentan terhalang tembok tebal atau interferensi frekuensi 2.4 GHz.'],
+                summary: 'PAN adalah jaringan skala terkecil yang menghubungkan perangkat personal di sekitar tubuh pengguna dalam radius ±10 meter.',
+                simPrompt: 'Klik tombol "Pairing Bluetooth" untuk menghubungkan Smartphone ke Headset TWS & Smartwatch!',
+                quiz: [
+                    { q: 'Berapakah jarak jangkauan maksimal umum dari jaringan PAN?', opts: ['1 – 10 meter', '100 – 500 meter', '10 – 50 kilometer', 'Antarbenua'], ans: 0 },
+                    { q: 'Teknologi nirkabel yang paling umum digunakan pada PAN adalah...', opts: ['Fiber Optic', 'Bluetooth & NFC', 'VSAT Satelit', 'MPLS'], ans: 1 },
+                    { q: 'Manakah contoh penerapan PAN di kehidupan sehari-hari?', opts: ['Koneksi antar cabang bank di kota', 'Smartphone terhubung ke Smartwatch', 'Jaringan 40 komputer di lab sekolah', 'Koneksi internet antarnegara'], ans: 1 }
+                ]
+            },
+            LAN: {
+                code: 'LAN',
+                title: 'Local Area Network (LAN)',
+                range: '10 Meter – 1 Kilometer (Satu Gedung / Kampus)',
+                definition: 'Local Area Network (LAN) adalah jaringan komputer yang menghubungkan perangkat-perangkat dalam area geografis terbatas seperti ruangan, laboratorium sekolah, rumah, atau satu gedung perkantoran.',
+                characteristics: [
+                    'Kecepatan transfer data sangat tinggi (100 Mbps hingga 10 Gbps).',
+                    'Dikelola secara mandiri oleh administrator lokal (sekolah/kantor).',
+                    'Menggunakan media transmisi kabel UTP (RJ45) atau Fiber Optic.',
+                    'Tingkat latensi (delay) sangat rendah dan stabil.'
+                ],
+                examples: 'Jaringan Laboratorium Komputer TJKT SMKN 1 Kota Sorong, jaringan administrasi kantor tata usaha, dan warnet/gaming center.',
+                pros: ['Kecepatan tinggi dan koneksi sangat stabil.', 'Keamanan data lebih mudah dikontrol secara lokal.', 'Berbagi sumber daya (printer, file server) menjadi efisien.'],
+                cons: ['Cakupan wilayah terbatas hanya pada satu area gedung.', 'Membutuhkan penataan kabel (cabling) yang rapi dan biaya instalasi kabel.'],
+                summary: 'LAN menghubungkan komputer dan server dalam satu area terbatas menggunakan Switch dan kabel UTP/Fiber dengan kecepatan tinggi.',
+                simPrompt: 'Klik "Aktifkan Switch" untuk menghubungkan 3 PC Lab TJKT ke Switch Pusat!',
+                quiz: [
+                    { q: 'Perangkat utama yang berfungsi menghubungkan banyak komputer dalam satu jaringan LAN adalah...', opts: ['Switch', 'Antena Parabola', 'Modem Dial-up', 'Smartwatch'], ans: 0 },
+                    { q: 'Jenis kabel tembaga yang paling sering dipakai pada jaringan LAN adalah...', opts: ['Kabel Koaksial TV', 'Kabel UTP (Cat5e / Cat6)', 'Kabel Listrik NYA', 'Kabel HDMI'], ans: 1 },
+                    { q: 'Salah satu keunggulan utama LAN kabel dibanding WAN adalah...', opts: ['Jangkauan antarnegara', 'Kecepatan tinggi & latensi rendah', 'Tidak butuh perangkat keras', 'Gratis tanpa listrik'], ans: 1 }
+                ]
+            },
+            WLAN: {
+                code: 'WLAN',
+                title: 'Wireless Local Area Network (WLAN)',
+                range: '10 – 100 Meter (Area Lokal Nirkabel)',
+                definition: 'Wireless Local Area Network (WLAN) adalah jaringan area lokal yang menggunakan gelombang radio (Wi-Fi / IEEE 802.11) sebagai media transmisi data tanpa menggunakan kabel fisik menuju perangkat pengguna.',
+                characteristics: [
+                    'Menggunakan standar protokol IEEE 802.11 (Wi-Fi 4, Wi-Fi 5, Wi-Fi 6).',
+                    'Bekerja pada pita frekuensi 2.4 GHz dan 5 GHz.',
+                    'Menggunakan Access Point (AP) atau Wireless Router sebagai pemancar sinyal.',
+                    'Mendukung mobilitas tinggi bagi pengguna laptop dan smartphone.'
+                ],
+                examples: 'Jaringan Hotspot Wi-Fi sekolah, Wi-Fi rumah (IndiHome/Biznet), dan Wi-Fi publik di kafe atau bandara.',
+                pros: ['Pengguna bebas bergerak tanpa terikat kabel.', 'Mudah menambah perangkat baru cukup dengan memasukkan password SSID.', 'Mengurangi kerumitan instalasi kabel ke meja pengguna.'],
+                cons: ['Sinyal dapat melemah akibat tembok beton atau jarak jauh.', 'Keamanan lebih rentan jika tidak menggunakan enkripsi WPA2/WPA3.', 'Kecepatan dipengaruhi jumlah pengguna yang terhubung bersamaan.'],
+                summary: 'WLAN adalah LAN nirkabel berbasis gelombang radio Wi-Fi melalui Access Point yang memberikan fleksibilitas dan mobilitas tinggi.',
+                simPrompt: 'Klik "Pancarkan SSID Wi-Fi" untuk menghubungkan Laptop & Smartphone ke Access Point!',
+                quiz: [
+                    { q: 'Perangkat jaringan yang bertugas memancarkan sinyal Wi-Fi agar klien dapat terhubung ke jaringan lokal adalah...', opts: ['Access Point', 'Crimping Tool', 'LAN Tester', 'Switch Unmanaged'], ans: 0 },
+                    { q: 'Perbedaan mendasar antara LAN dan WLAN terletak pada...', opts: ['Alamat IP yang digunakan', 'Media transmisinya (kabel vs gelombang radio)', 'Fungsi sistem operasinya', 'Tidak ada perbedaan'], ans: 1 },
+                    { q: 'Frekuensi standar yang umum dipakai pada jaringan Wi-Fi adalah...', opts: ['2.4 GHz dan 5 GHz', '50 Hz dan 60 Hz', '100 MHz FM', '900 GHz'], ans: 0 }
+                ]
+            },
+            MAN: {
+                code: 'MAN',
+                title: 'Metropolitan Area Network (MAN)',
+                range: '10 – 50 Kilometer (Satu Kota / Wilayah Metropolitan)',
+                definition: 'Metropolitan Area Network (MAN) adalah jaringan komputer berskala lebih besar dari LAN yang menghubungkan beberapa jaringan LAN antargedung atau antarkantor dalam satu wilayah kota yang sama.',
+                characteristics: [
+                    'Mencakup area satu kota atau kabupaten (radius 10 – 50 km).',
+                    'Menghubungkan beberapa gedung institusi, kampus, atau kantor cabang.',
+                    'Umumnya menggunakan kabel Fiber Optic backbone atau jaringan wireless point-to-point jarak jauh.',
+                    'Kecepatan transmisi tinggi untuk pertukaran data antarinstansi.'
+                ],
+                examples: 'Jaringan terpadu antar-OPD Pemerintah Kota Sorong, koneksi antar kampus universitas dalam satu kota, dan jaringan kantor cabang bank se-kota.',
+                pros: ['Mampu menyatukan komunikasi data banyak gedung dalam satu kota.', 'Efisiensi pertukaran informasi terpusat antar cabang.', 'Kapasitas bandwidth besar dengan Fiber Optic.'],
+                cons: ['Biaya pembangunan dan pemeliharaan infrastruktur mahal.', 'Memerlukan izin penarikan kabel bawah tanah/tiang di wilayah kota.'],
+                summary: 'MAN adalah gabungan beberapa LAN yang saling terhubung dalam satu wilayah perkotaan menggunakan backbone Fiber Optic atau wireless jarak jauh.',
+                simPrompt: 'Klik "Aktifkan Backbone Kota" untuk menghubungkan Gedung A, Gedung B, dan Gedung C!',
+                quiz: [
+                    { q: 'Cakupan wilayah geografis dari jaringan MAN adalah...', opts: ['Satu ruangan kelas', 'Satu wilayah kota / antargedung berjauhan', 'Satu meja kerja', 'Seluruh benua di dunia'], ans: 1 },
+                    { q: 'Media transmisi terbaik untuk tulang punggung (backbone) jaringan MAN antargedung adalah...', opts: ['Kabel Fiber Optic', 'Bluetooth', 'Infrared', 'Kabel USB'], ans: 0 },
+                    { q: 'Contoh implementasi MAN yang tepat adalah...', opts: ['Koneksi mouse ke laptop', 'Koneksi jaringan antar kantor dinas di Kota Sorong', 'Koneksi 2 PC di rumah', 'Koneksi satelit antarbenua'], ans: 1 }
+                ]
+            },
+            WAN: {
+                code: 'WAN',
+                title: 'Wide Area Network (WAN)',
+                range: 'Ratusan – Ribuan Kilometer (Antarpulau, Antarnegara, Global)',
+                definition: 'Wide Area Network (WAN) adalah jaringan komputer berskala sangat luas yang menghubungkan berbagai jaringan LAN dan MAN melintasi batas kota, pulau, negara, hingga benua.',
+                characteristics: [
+                    'Jangkauan geografis tak terbatas secara global.',
+                    'Melibatkan penyedia jasa layanan telekomunikasi / ISP (Internet Service Provider).',
+                    'Menggunakan teknologi routing kompleks, kabel laut fiber optic, dan satelit.',
+                    'Internet adalah contoh terbesar dari jaringan WAN di dunia.'
+                ],
+                examples: 'Jaringan Internet global, koneksi antara kantor pusat perusahaan di Jakarta dengan cabang di Sorong dan Tokyo.',
+                pros: ['Menghubungkan pengguna dan data dari seluruh penjuru dunia.', 'Memungkinkan akses cloud, web, email, dan komunikasi global real-time.'],
+                cons: ['Biaya operasional dan sewa bandwidth sangat tinggi.', 'Kompleksitas keamanan siber dan routing sangat tinggi.', 'Latensi lebih tinggi dibanding LAN karena jarak geografis yang jauh.'],
+                summary: 'WAN menghubungkan jaringan lintas pulau dan negara melalui Router, Modem, ISP, kabel bawah laut, dan satelit.',
+                simPrompt: 'Klik "Hubungkan Jalur ISP & Satelit" untuk menyambungkan jaringan Sorong, Jakarta, dan Singapura!',
+                quiz: [
+                    { q: 'Contoh paling nyata dari jaringan WAN terbesar di dunia adalah...', opts: ['Bluetooth', 'Internet', 'Hotspot HP', 'Switch Lab'], ans: 1 },
+                    { q: 'Perangkat utama yang bertugas menentukan rute terbaik paket data antarjaringan berbeda pada WAN adalah...', opts: ['Router', 'Hub', 'Repeater', 'Tang Crimping'], ans: 0 },
+                    { q: 'Pihak penyedia layanan akses jaringan WAN kepada pelanggan disebut...', opts: ['ISP (Internet Service Provider)', 'BIOS', 'VGA', 'UPS'], ans: 0 }
+                ]
+            }
+        };
+
+        let activeMateriKey = 'PAN';
+        let miniSimActive = false;
+
+        function renderMateri() {
+            const stu = getCurrentStudent();
+            const m = materiDatabase[activeMateriKey];
+            const isDone = stu.materiDone[activeMateriKey];
+            const score = stu.materiQuizScores[activeMateriKey];
+
+            const container = document.getElementById('view-container');
+            container.innerHTML = `
+                <div class="space-y-6">
+                    <!-- Topic Tabs -->
+                    <div class="flex flex-wrap gap-2 bg-cyber-panel p-2 rounded-2xl border border-cyber-border">
+                        ${Object.keys(materiDatabase).map(key => {
+                            const active = key === activeMateriKey;
+                            const done = stu.materiDone[key];
+                            return `
+                                <button onclick="selectMateri('${key}')" class="flex-1 min-w-[100px] px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2
+                                    ${active ? 'bg-cyan-600 text-white shadow-lg shadow-cyan-500/25' : 'bg-slate-900/60 text-slate-300 hover:bg-slate-800'}">
+                                    <span>${key}</span>
+                                    ${done ? '<span class="text-xs">✅</span>' : ''}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <!-- Main Content Card -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Left 2 Cols: Theory -->
+                        <div class="lg:col-span-2 space-y-5">
+                            <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-6">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                    <span class="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-400 text-xs font-mono border border-cyan-500/30">Jangkauan: ${m.range}</span>
+                                    <span class="text-xs ${isDone ? 'text-emerald-400' : 'text-slate-400'} font-semibold">
+                                        Status: ${isDone ? `Selesai (Skor Kuis: ${score})` : 'Belum Selesai'}
+                                    </span>
+                                </div>
+                                <h2 class="text-2xl font-bold text-white mb-3">${m.title}</h2>
+                                <p class="text-slate-300 text-sm leading-relaxed mb-5">${m.definition}</p>
+
+                                <h3 class="text-sm font-bold text-cyan-400 uppercase tracking-wider mb-2">Karakteristik Utama</h3>
+                                <ul class="space-y-1.5 text-sm text-slate-300 list-disc list-inside mb-5">
+                                    ${m.characteristics.map(c => `<li>${c}</li>`).join('')}
+                                </ul>
+
+                                <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 mb-5">
+                                    <h4 class="text-xs font-bold text-amber-400 uppercase mb-1">💡 Contoh dalam Kehidupan Sehari-hari</h4>
+                                    <p class="text-sm text-slate-300">${m.examples}</p>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+                                    <div class="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/30">
+                                        <h4 class="text-xs font-bold text-emerald-400 uppercase mb-2">➕ Kelebihan</h4>
+                                        <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
+                                            ${m.pros.map(p => `<li>${p}</li>`).join('')}
+                                        </ul>
+                                    </div>
+                                    <div class="p-4 rounded-xl bg-rose-950/30 border border-rose-500/30">
+                                        <h4 class="text-xs font-bold text-rose-400 uppercase mb-2">➖ Kekurangan</h4>
+                                        <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
+                                            ${m.cons.map(c => `<li>${c}</li>`).join('')}
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <div class="p-4 rounded-xl bg-cyan-950/30 border border-cyan-500/30">
+                                    <h4 class="text-xs font-bold text-cyan-400 uppercase mb-1">📌 Rangkuman Materi</h4>
+                                    <p class="text-sm text-slate-200">${m.summary}</p>
+                                </div>
+                            </div>
+
+                            <!-- Mini Quiz Section -->
+                            <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-6">
+                                <h3 class="text-base font-bold text-white mb-1">🧠 Pertanyaan Pemahaman (${m.code})</h3>
+                                <p class="text-xs text-slate-400 mb-4">Jawab ketiga pertanyaan berikut untuk menyelesaikan modul materi ${m.code}.</p>
+                                <div class="space-y-4" id="materi-quiz-form">
+                                    ${m.quiz.map((item, idx) => `
+                                        <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+                                            <p class="text-sm font-medium text-white mb-2.5">${idx + 1}. ${item.q}</p>
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                ${item.opts.map((opt, oIdx) => `
+                                                    <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700 cursor-pointer text-xs text-slate-200">
+                                                        <input type="radio" name="mq_${idx}" value="${oIdx}" class="accent-cyan-500">
+                                                        <span>${opt}</span>
+                                                    </label>
+                                                `).join('')}
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                    <button onclick="submitMateriQuiz()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow transition">
+                                        Periksa Jawaban & Selesaikan Materi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Col: Interactive Visual Animation -->
+                        <div class="space-y-5">
+                            <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-5 sticky top-20">
+                                <h3 class="text-sm font-bold text-cyan-400 uppercase tracking-wider mb-2">⚡ Simulasi Visual ${m.code}</h3>
+                                <p class="text-xs text-slate-300 mb-4">${m.simPrompt}</p>
+                                
+                                <!-- Interactive SVG Diagram -->
+                                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 mb-4">
+                                    ${getMateriSVG(activeMateriKey, miniSimActive)}
+                                </div>
+
+                                <button onclick="toggleMiniSim()" class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2
+                                    ${miniSimActive ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-500/20'}">
+                                    <span>${miniSimActive ? '⏹ Putuskan Koneksi' : '▶ Jalankan Simulasi Koneksi'}</span>
+                                </button>
+
+                                <div class="mt-3 p-3 rounded-lg bg-slate-900 text-xs font-mono flex items-center justify-between">
+                                    <span class="text-slate-400">Status Transmisi:</span>
+                                    <span class="${miniSimActive ? 'text-emerald-400 font-bold' : 'text-rose-400'}">
+                                        ${miniSimActive ? 'CONNECTED (DATA FLOWING)' : 'DISCONNECTED (IDLE)'}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectMateri(key) {
+            activeMateriKey = key;
+            miniSimActive = false;
+            renderMateri();
+        }
+
+        function toggleMiniSim() {
+            miniSimActive = !miniSimActive;
+            renderMateri();
+            if (miniSimActive) showToast(`Simulasi transmisi data ${activeMateriKey} aktif!`, 'success');
+        }
+
+        function submitMateriQuiz() {
+            const m = materiDatabase[activeMateriKey];
+            let correct = 0;
+            for (let i = 0; i < m.quiz.length; i++) {
+                const selected = document.querySelector(`input[name="mq_${i}"]:checked`);
+                if (!selected) {
+                    showToast(`Silakan jawab pertanyaan nomor ${i + 1} terlebih dahulu!`, 'warning');
+                    return;
+                }
+                if (parseInt(selected.value) === m.quiz[i].ans) correct++;
+            }
+            const score = Math.round((correct / m.quiz.length) * 100);
+            const stu = getCurrentStudent();
+            stu.materiDone[activeMateriKey] = true;
+            stu.materiQuizScores[activeMateriKey] = Math.max(stu.materiQuizScores[activeMateriKey], score);
+            saveState();
+            showToast(`Materi ${activeMateriKey} selesai! Benar ${correct}/${m.quiz.length} (Skor: ${score})`, 'success');
+            renderMateri();
+        }
+
+        function getMateriSVG(type, active) {
+            const lineClass = active ? 'stroke-cyan-400 animate-packet' : 'stroke-slate-700';
+            const glow = active ? 'filter: drop-shadow(0 0 6px #06b6d4);' : '';
+            if (type === 'PAN') {
+                return `<svg viewBox="0 0 300 210" class="w-full h-48">
+                    <line x1="150" y1="105" x2="65" y2="55" stroke-width="3" class="${lineClass}"/>
+                    <line x1="150" y1="105" x2="235" y2="55" stroke-width="3" class="${lineClass}"/>
+                    <line x1="150" y1="105" x2="150" y2="175" stroke-width="3" class="${lineClass}"/>
+                    <circle cx="150" cy="105" r="28" fill="#0f172a" stroke="#06b6d4" stroke-width="2" style="${glow}"/>
+                    <text x="150" y="102" text-anchor="middle" fill="#fff" font-size="16">📱</text>
+                    <text x="150" y="118" text-anchor="middle" fill="#38bdf8" font-size="8" font-weight="bold">Smartphone</text>
+                    <circle cx="65" cy="55" r="22" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                    <text x="65" y="53" text-anchor="middle" font-size="14">🎧</text>
+                    <text x="65" y="67" text-anchor="middle" fill="#cbd5e1" font-size="7">Headset BT</text>
+                    <circle cx="235" cy="55" r="22" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                    <text x="235" y="53" text-anchor="middle" font-size="14">⌚</text>
+                    <text x="235" y="67" text-anchor="middle" fill="#cbd5e1" font-size="7">Smartwatch</text>
+                    <circle cx="150" cy="175" r="22" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                    <text x="150" y="173" text-anchor="middle" font-size="14">🖱️</text>
+                    <text x="150" y="187" text-anchor="middle" fill="#cbd5e1" font-size="7">Mouse BT</text>
+                </svg>`;
+            }
+            if (type === 'LAN') {
+                return `<svg viewBox="0 0 300 210" class="w-full h-48">
+                    <line x1="150" y1="60" x2="60" y2="155" stroke-width="3" class="${lineClass}"/>
+                    <line x1="150" y1="60" x2="150" y2="155" stroke-width="3" class="${lineClass}"/>
+                    <line x1="150" y1="60" x2="240" y2="155" stroke-width="3" class="${lineClass}"/>
+                    <rect x="105" y="35" width="90" height="36" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="2" style="${glow}"/>
+                    <text x="150" y="52" text-anchor="middle" fill="#34d399" font-size="10" font-weight="bold">SWITCH 24-Port</text>
+                    <text x="150" y="64" text-anchor="middle" fill="#94a3b8" font-size="7">UTP Cat6</text>
+                    ${[60, 150, 240].map((x, i) => `
+                        <rect x="${x-28}" y="140" width="56" height="42" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                        <text x="${x}" y="159" text-anchor="middle" font-size="14">🖥️</text>
+                        <text x="${x}" y="174" text-anchor="middle" fill="#cbd5e1" font-size="8">PC Lab ${i+1}</text>
+                    `).join('')}
+                </svg>`;
+            }
+            if (type === 'WLAN') {
+                return `<svg viewBox="0 0 300 210" class="w-full h-48">
+                    ${active ? `<circle cx="150" cy="55" r="45" fill="none" stroke="#06b6d4" stroke-opacity="0.3" stroke-dasharray="4 4"/>
+                                <circle cx="150" cy="55" r="75" fill="none" stroke="#06b6d4" stroke-opacity="0.2" stroke-dasharray="4 4"/>` : ''}
+                    <line x1="150" y1="55" x2="75" y2="155" stroke-width="2.5" class="${lineClass}"/>
+                    <line x1="150" y1="55" x2="225" y2="155" stroke-width="2.5" class="${lineClass}"/>
+                    <circle cx="150" cy="55" r="26" fill="#0f172a" stroke="#06b6d4" stroke-width="2" style="${glow}"/>
+                    <text x="150" y="52" text-anchor="middle" font-size="15">📡</text>
+                    <text x="150" y="67" text-anchor="middle" fill="#38bdf8" font-size="7" font-weight="bold">Access Point</text>
+                    <rect x="45" y="140" width="60" height="42" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                    <text x="75" y="158" text-anchor="middle" font-size="14">💻</text>
+                    <text x="75" y="173" text-anchor="middle" fill="#cbd5e1" font-size="8">Laptop Wi-Fi</text>
+                    <rect x="195" y="140" width="60" height="42" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                    <text x="225" y="158" text-anchor="middle" font-size="14">📱</text>
+                    <text x="225" y="173" text-anchor="middle" fill="#cbd5e1" font-size="8">HP Siswa</text>
+                </svg>`;
+            }
+            if (type === 'MAN') {
+                return `<svg viewBox="0 0 300 210" class="w-full h-48">
+                    <line x1="150" y1="45" x2="60" y2="150" stroke-width="3.5" class="${active ? 'stroke-amber-400 animate-packet' : 'stroke-slate-700'}"/>
+                    <line x1="150" y1="45" x2="240" y2="150" stroke-width="3.5" class="${active ? 'stroke-amber-400 animate-packet' : 'stroke-slate-700'}"/>
+                    <line x1="60" y1="150" x2="240" y2="150" stroke-width="3.5" class="${active ? 'stroke-amber-400 animate-packet' : 'stroke-slate-700'}"/>
+                    <rect x="115" y="22" width="70" height="42" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="2" style="${glow}"/>
+                    <text x="150" y="40" text-anchor="middle" font-size="14">🏢</text>
+                    <text x="150" y="54" text-anchor="middle" fill="#fbbf24" font-size="7" font-weight="bold">Balai Kota</text>
+                    <rect x="25" y="132" width="70" height="42" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                    <text x="60" y="150" text-anchor="middle" font-size="14">🏫</text>
+                    <text x="60" y="164" text-anchor="middle" fill="#cbd5e1" font-size="7">SMKN 1 Sorong</text>
+                    <rect x="205" y="132" width="70" height="42" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                    <text x="240" y="150" text-anchor="middle" font-size="14">🏥</text>
+                    <text x="240" y="164" text-anchor="middle" fill="#cbd5e1" font-size="7">RSUD Kota</text>
+                </svg>`;
+            }
+            return `<svg viewBox="0 0 300 210" class="w-full h-48">
+                <line x1="150" y1="55" x2="60" y2="155" stroke-width="3" class="${lineClass}"/>
+                <line x1="150" y1="55" x2="240" y2="155" stroke-width="3" class="${lineClass}"/>
+                <ellipse cx="150" cy="55" rx="52" ry="26" fill="#0f172a" stroke="#06b6d4" stroke-width="2" style="${glow}"/>
+                <text x="150" y="52" text-anchor="middle" font-size="14">🌐</text>
+                <text x="150" y="66" text-anchor="middle" fill="#38bdf8" font-size="7" font-weight="bold">INTERNET / ISP</text>
+                <rect x="25" y="136" width="70" height="42" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                <text x="60" y="154" text-anchor="middle" font-size="13">🇮🇩</text>
+                <text x="60" y="168" text-anchor="middle" fill="#cbd5e1" font-size="7">Sorong (Router)</text>
+                <rect x="205" y="136" width="70" height="42" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                <text x="240" y="154" text-anchor="middle" font-size="13">🇸🇬</text>
+                <text x="240" y="168" text-anchor="middle" fill="#cbd5e1" font-size="7">Server Global</text>
+            </svg>`;
+        }
+
+        /* ============================================================================
+           6. MODUL 3 – VIRTUAL NETWORK SIMULATOR (DRAG & DROP + CABLE + PING)
+           ============================================================================ */
+        const deviceCatalog = [
+            { type: 'pc', label: 'PC Desktop', icon: '🖥️', defaultIp: '192.168.1.10' },
+            { type: 'laptop', label: 'Laptop', icon: '💻', defaultIp: '192.168.1.11' },
+            { type: 'smartphone', label: 'Smartphone', icon: '📱', defaultIp: '192.168.1.12' },
+            { type: 'smartwatch', label: 'Smartwatch/BT', icon: '⌚', defaultIp: 'BT-PAN-01' },
+            { type: 'server', label: 'Server', icon: '🗄️', defaultIp: '192.168.1.2' },
+            { type: 'switch', label: 'Switch', icon: '🔀', defaultIp: 'Layer-2' },
+            { type: 'router', label: 'Router', icon: '🌐', defaultIp: '192.168.1.1' },
+            { type: 'ap', label: 'Access Point', icon: '📡', defaultIp: '192.168.1.254' },
+            { type: 'modem', label: 'Modem / ISP', icon: '📶', defaultIp: '103.10.20.1' },
+            { type: 'printer', label: 'Printer Net', icon: '🖨️', defaultIp: '192.168.1.50' }
+        ];
+
+        const simScenarios = {
+            1: {
+                title: 'PRAKTIK 1: Jaringan PAN',
+                desc: 'Hubungkan 1 Smartphone dengan 2 perangkat Bluetooth (Smartwatch/BT) menggunakan koneksi Wireless/Bluetooth.',
+                steps: ['Tarik 1 Smartphone ke area kerja.', 'Tarik 2 Smartwatch/BT ke area kerja.', 'Pilih mode koneksi "Wireless / BT", klik Smartphone lalu klik masing-masing Smartwatch.', 'Klik tombol "Uji Ping & Validasi".'],
+                validate: (nodes, links) => {
+                    const phones = nodes.filter(n => n.type === 'smartphone');
+                    const bts = nodes.filter(n => n.type === 'smartwatch');
+                    if (phones.length < 1 || bts.length < 2) return { ok: false, msg: 'Butuh minimal 1 Smartphone dan 2 Smartwatch/BT di area kerja.' };
+                    const pId = phones[0].id;
+                    const connectedBts = bts.filter(b => links.some(l => l.type === 'wireless' && ((l.from === pId && l.to === b.id) || (l.to === pId && l.from === b.id))));
+                    if (connectedBts.length < 2) return { ok: false, msg: 'Pastikan kedua Smartwatch/BT terhubung ke Smartphone dengan koneksi Wireless/BT.' };
+                    return { ok: true, msg: 'Luar biasa! Topologi PAN berhasil terhubung dan paket Bluetooth mengalir lancar.' };
+                }
+            },
+            2: {
+                title: 'PRAKTIK 2: Jaringan LAN',
+                desc: 'Hubungkan 4 PC Desktop dan 1 Server ke 1 Switch pusat menggunakan Kabel UTP.',
+                steps: ['Tarik 1 Switch, 1 Server, dan 4 PC Desktop ke area kerja.', 'Pilih jenis koneksi "Kabel UTP".', 'Hubungkan setiap PC dan Server ke Switch.', 'Klik "Uji Ping & Validasi".'],
+                validate: (nodes, links) => {
+                    const sw = nodes.find(n => n.type === 'switch');
+                    const srv = nodes.find(n => n.type === 'server');
+                    const pcs = nodes.filter(n => n.type === 'pc');
+                    if (!sw || !srv || pcs.length < 4) return { ok: false, msg: 'Butuh 1 Switch, 1 Server, dan 4 PC Desktop.' };
+                    const srvConn = links.some(l => l.type === 'utp' && ((l.from === sw.id && l.to === srv.id) || (l.to === sw.id && l.from === srv.id)));
+                    const pcConns = pcs.filter(p => links.some(l => l.type === 'utp' && ((l.from === sw.id && l.to === p.id) || (l.to === sw.id && l.from === p.id))));
+                    if (!srvConn || pcConns.length < 4) return { ok: false, msg: `Baru ${pcConns.length}/4 PC dan ${srvConn ? 1 : 0}/1 Server yang terhubung ke Switch via Kabel UTP.` };
+                    return { ok: true, msg: 'Topologi Star LAN Lab TJKT sempurna! Semua PC dan Server saling terhubung melalui Switch.' };
+                }
+            },
+            3: {
+                title: 'PRAKTIK 3: Jaringan WLAN',
+                desc: 'Hubungkan minimal 1 Laptop dan 1 Smartphone ke 1 Access Point secara Wireless (Wi-Fi).',
+                steps: ['Tarik 1 Access Point, 1 Laptop, dan 1 Smartphone.', 'Pilih jenis koneksi "Wireless / BT".', 'Hubungkan Laptop dan Smartphone ke Access Point.', 'Klik "Uji Ping & Validasi".'],
+                validate: (nodes, links) => {
+                    const ap = nodes.find(n => n.type === 'ap');
+                    const lap = nodes.find(n => n.type === 'laptop');
+                    const hp = nodes.find(n => n.type === 'smartphone');
+                    if (!ap || !lap || !hp) return { ok: false, msg: 'Butuh 1 Access Point, 1 Laptop, dan 1 Smartphone.' };
+                    const c1 = links.some(l => l.type === 'wireless' && ((l.from === ap.id && l.to === lap.id) || (l.to === ap.id && l.from === lap.id)));
+                    const c2 = links.some(l => l.type === 'wireless' && ((l.from === ap.id && l.to === hp.id) || (l.to === ap.id && l.from === hp.id)));
+                    if (!c1 || !c2) return { ok: false, msg: 'Hubungkan Laptop dan Smartphone ke Access Point dengan mode Wireless.' };
+                    return { ok: true, msg: 'Koneksi WLAN berhasil! Klien nirkabel terhubung ke SSID Access Point.' };
+                }
+            },
+            4: {
+                title: 'PRAKTIK 4: Jaringan MAN',
+                desc: 'Hubungkan 3 Router antargedung dalam satu kota menggunakan Kabel Fiber Optic.',
+                steps: ['Tarik 3 Router (mewakili 3 gedung di Kota Sorong).', 'Pilih jenis koneksi "Kabel Fiber Optic".', 'Hubungkan ketiga Router membentuk jaringan antargedung.', 'Klik "Uji Ping & Validasi".'],
+                validate: (nodes, links) => {
+                    const routers = nodes.filter(n => n.type === 'router');
+                    if (routers.length < 3) return { ok: false, msg: 'Butuh minimal 3 Router (mewakili 3 gedung dalam kota).' };
+                    const fiberLinks = links.filter(l => l.type === 'fiber');
+                    if (fiberLinks.length < 2) return { ok: false, msg: 'Hubungkan ketiga Router menggunakan minimal 2 jalur Kabel Fiber Optic.' };
+                    return { ok: true, msg: 'Backbone MAN Antargedung berhasil dibangun menggunakan Fiber Optic berkecepatan tinggi!' };
+                }
+            },
+            5: {
+                title: 'PRAKTIK 5: Jaringan WAN',
+                desc: 'Hubungkan 2 Router sekolah berbeda kota melalui 1 Modem / ISP menggunakan Fiber Optic.',
+                steps: ['Tarik 2 Router (Kota A & Kota B) dan 1 Modem / ISP.', 'Pilih jenis koneksi "Kabel Fiber Optic".', 'Hubungkan kedua Router ke Modem / ISP.', 'Klik "Uji Ping & Validasi".'],
+                validate: (nodes, links) => {
+                    const routers = nodes.filter(n => n.type === 'router');
+                    const modem = nodes.find(n => n.type === 'modem');
+                    if (routers.length < 2 || !modem) return { ok: false, msg: 'Butuh minimal 2 Router dan 1 Modem / ISP.' };
+                    const connectedR = routers.filter(r => links.some(l => l.type === 'fiber' && ((l.from === modem.id && l.to === r.id) || (l.to === modem.id && l.from === r.id))));
+                    if (connectedR.length < 2) return { ok: false, msg: 'Hubungkan kedua Router ke Modem / ISP menggunakan Kabel Fiber Optic.' };
+                    return { ok: true, msg: 'Koneksi WAN lintas kota melalui ISP berhasil dan paket data mengalir!' };
+                }
+            }
+        };
+
+        let simState = {
+            scenarioId: 1,
+            nodes: [],
+            links: [],
+            toolMode: 'move', // 'move', 'utp', 'fiber', 'wireless', 'delete'
+            pendingLinkFrom: null,
+            selectedNodeId: null,
+            pingActive: false,
+            draggingNodeId: null,
+            dragOffset: { x: 0, y: 0 }
+        };
+
+        function loadSavedTopology() {
+            try {
+                const saved = localStorage.getItem('vnl_saved_topo');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    simState.nodes = parsed.nodes || [];
+                    simState.links = parsed.links || [];
+                    showToast('Topologi tersimpan berhasil dimuat!', 'success');
+                }
+            } catch (e) {}
+        }
+
+        function renderSimulator() {
+            const stu = getCurrentStudent();
+            const scen = simScenarios[simState.scenarioId];
+            const container = document.getElementById('view-container');
+
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <!-- Scenario Selector & Instructions -->
+                    <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-4 lg:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                            <div class="flex flex-wrap gap-2">
+                                ${[1, 2, 3, 4, 5].map(id => `
+                                    <button onclick="setSimScenario(${id})" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5
+                                        ${simState.scenarioId === id ? 'bg-cyan-600 text-white shadow' : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700'}">
+                                        <span>Praktik ${id}</span>
+                                        ${stu.simPraktikDone[id] ? '<span>✅</span>' : ''}
+                                    </button>
+                                `).join('')}
+                            </div>
+                            <span class="text-[11px] font-mono text-slate-400 bg-slate-900 px-3 py-1 rounded-lg border border-slate-800">
+                                Edu-Logic Simulator v1.0
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-center bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
+                            <div class="lg:col-span-2">
+                                <h3 class="text-sm font-bold text-cyan-400">${scen.title}</h3>
+                                <p class="text-xs text-slate-300 mt-0.5">${scen.desc}</p>
+                            </div>
+                            <div class="text-xs text-slate-400 space-y-0.5 border-t lg:border-t-0 lg:border-l border-slate-800 pt-2 lg:pt-0 lg:pl-4">
+                                <p class="font-semibold text-slate-200">Langkah Cepat:</p>
+                                ${scen.steps.map((s, i) => `<p>${i+1}. ${s}</p>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Simulator Main Workspace -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <!-- Device Palette (Left) -->
+                        <div class="lg:col-span-3 bg-cyber-panel border border-cyber-border rounded-2xl p-4 flex flex-col justify-between">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">📦 Perangkat Virtual</h4>
+                                <p class="text-[11px] text-slate-400 mb-3">Klik atau tarik perangkat ke kanvas kerja:</p>
+                                <div class="grid grid-cols-2 gap-2">
+                                    ${deviceCatalog.map(dev => `
+                                        <div draggable="true" ondragstart="onPaletteDragStart(event, '${dev.type}')" onclick="addSimNode('${dev.type}')"
+                                            class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 cursor-pointer transition flex flex-col items-center text-center select-none">
+                                            <span class="text-xl mb-1">${dev.icon}</span>
+                                            <span class="text-[11px] font-medium text-slate-200 leading-tight">${dev.label}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <!-- Selected Node Inspector -->
+                            <div id="node-inspector" class="mt-4 pt-4 border-t border-slate-800">
+                                ${renderNodeInspector()}
+                            </div>
+                        </div>
+
+                        <!-- Interactive Canvas Area (Right) -->
+                        <div class="lg:col-span-9 flex flex-col gap-3">
+                            <!-- Toolbar -->
+                            <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <button onclick="setSimTool('move')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${simState.toolMode === 'move' ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
+                                        ✋ Geser / Pilih
+                                    </button>
+                                    <button onclick="setSimTool('utp')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${simState.toolMode === 'utp' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
+                                        🔌 Kabel UTP
+                                    </button>
+                                    <button onclick="setSimTool('fiber')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${simState.toolMode === 'fiber' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
+                                        ⚡ Fiber Optic
+                                    </button>
+                                    <button onclick="setSimTool('wireless')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${simState.toolMode === 'wireless' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
+                                        📶 Wireless / BT
+                                    </button>
+                                    <button onclick="setSimTool('delete')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${simState.toolMode === 'delete' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-rose-300 hover:bg-slate-700'}">
+                                        🗑️ Hapus Item
+                                    </button>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <button onclick="runSimPingValidation()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">
+                                        ▶ Uji Ping & Validasi
+                                    </button>
+                                    <button onclick="saveTopologyLocal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 text-xs font-medium transition">
+                                        💾 Simpan
+                                    </button>
+                                    <button onclick="resetSimCanvas()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/50 text-slate-300 border border-slate-700 text-xs font-medium transition">
+                                        🔄 Reset
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Canvas Box -->
+                            <div id="sim-canvas" ondragover="event.preventDefault()" ondrop="onCanvasDrop(event)"
+                                class="relative w-full h-[460px] bg-slate-950 border-2 border-slate-800 rounded-2xl grid-bg overflow-hidden select-none touch-none">
+                                <!-- SVG Lines Layer -->
+                                <svg id="sim-svg-layer" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+                                <!-- Nodes Layer -->
+                                <div id="sim-nodes-layer" class="absolute inset-0"></div>
+                                <!-- Status Overlay -->
+                                <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                                    <div class="px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] text-slate-300">
+                                        Mode Aktif: <strong class="text-cyan-400 uppercase">${simState.toolMode}</strong>
+                                        ${simState.pendingLinkFrom ? ' • <span class="text-amber-400">Klik perangkat tujuan untuk menyambung!</span>' : ''}
+                                    </div>
+                                    <div class="px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] font-mono">
+                                        Perangkat: ${simState.nodes.length} | Koneksi: ${simState.links.length} | 
+                                        Status: <span class="${simState.links.length > 0 ? 'text-emerald-400' : 'text-rose-400'}">${simState.links.length > 0 ? 'CONNECTED' : 'DISCONNECTED'}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            drawSimulatorElements();
+        }
+
+        function setSimScenario(id) {
+            simState.scenarioId = id;
+            simState.pingActive = false;
+            renderSimulator();
+        }
+
+        function setSimTool(mode) {
+            simState.toolMode = mode;
+            simState.pendingLinkFrom = null;
+            renderSimulator();
+        }
+
+        function onPaletteDragStart(e, type) {
+            e.dataTransfer.setData('deviceType', type);
+        }
+
+        function onCanvasDrop(e) {
+            e.preventDefault();
+            const type = e.dataTransfer.getData('deviceType');
+            if (!type) return;
+            const rect = document.getElementById('sim-canvas').getBoundingClientRect();
+            const x = Math.max(40, Math.min(rect.width - 60, e.clientX - rect.left));
+            const y = Math.max(40, Math.min(rect.height - 60, e.clientY - rect.top));
+            addSimNode(type, x, y);
+        }
+
+        function addSimNode(type, x = null, y = null) {
+            const spec = deviceCatalog.find(d => d.type === type);
+            if (!spec) return;
+            const count = simState.nodes.filter(n => n.type === type).length + 1;
+            const canvas = document.getElementById('sim-canvas');
+            const maxW = canvas ? canvas.clientWidth - 80 : 500;
+            const maxH = canvas ? canvas.clientHeight - 90 : 320;
+            const posX = x !== null ? x : 70 + ((simState.nodes.length * 65) % Math.max(200, maxW));
+            const posY = y !== null ? y : 70 + (Math.floor(simState.nodes.length / 4) * 95) % Math.max(180, maxH);
+
+            const node = {
+                id: 'node_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                type: spec.type,
+                name: `${spec.label} ${count}`,
+                icon: spec.icon,
+                ip: spec.defaultIp.includes('.10') ? `192.168.1.${9 + simState.nodes.length}` : spec.defaultIp,
+                x: posX,
+                y: posY
+            };
+            simState.nodes.push(node);
+            simState.selectedNodeId = node.id;
+            renderSimulator();
+        }
+
+        function drawSimulatorElements() {
+            const svg = document.getElementById('sim-svg-layer');
+            const nodesLayer = document.getElementById('sim-nodes-layer');
+            if (!svg || !nodesLayer) return;
+
+            // Draw Links
+            svg.innerHTML = simState.links.map(link => {
+                const n1 = simState.nodes.find(n => n.id === link.from);
+                const n2 = simState.nodes.find(n => n.id === link.to);
+                if (!n1 || !n2) return '';
+                const color = link.type === 'utp' ? '#10b981' : link.type === 'fiber' ? '#f59e0b' : '#38bdf8';
+                const dash = link.type === 'wireless' ? 'stroke-dasharray="5 5"' : '';
+                const anim = simState.pingActive ? 'animate-packet' : '';
+                const midX = (n1.x + n2.x) / 2;
+                const midY = (n1.y + n2.y) / 2;
+                return `
+                    <g>
+                        <line x1="${n1.x}" y1="${n1.y}" x2="${n2.x}" y2="${n2.y}" stroke="${color}" stroke-width="3" ${dash} class="${anim}" />
+                        <rect x="${midX - 22}" y="${midY - 9}" width="44" height="16" rx="4" fill="#0f172a" stroke="${color}" stroke-width="1"/>
+                        <text x="${midX}" y="${midY + 2}" text-anchor="middle" fill="${color}" font-size="8" font-family="monospace">${link.type.toUpperCase()}</text>
+                    </g>
+                `;
+            }).join('');
+
+            // Draw Nodes
+            nodesLayer.innerHTML = simState.nodes.map(n => {
+                const isSelected = simState.selectedNodeId === n.id || simState.pendingLinkFrom === n.id;
+                const hasLink = simState.links.some(l => l.from === n.id || l.to === n.id);
+                return `
+                    <div id="${n.id}" onmousedown="startNodeDrag(event, '${n.id}')" ontouchstart="startNodeDrag(event, '${n.id}')"
+                        onclick="handleNodeClick(event, '${n.id}')"
+                        style="left: ${n.x - 36}px; top: ${n.y - 34}px;"
+                        class="absolute w-[72px] p-1.5 rounded-xl bg-slate-900/95 border-2 ${isSelected ? 'border-cyan-400 glow-active' : hasLink ? 'border-emerald-500/70' : 'border-slate-700'} flex flex-col items-center cursor-grab active:cursor-grabbing shadow-lg transition-colors">
+                        <span class="w-2 h-2 rounded-full ${hasLink ? 'bg-emerald-400' : 'bg-rose-500'} absolute top-1.5 right-1.5"></span>
+                        <span class="text-2xl leading-none my-0.5">${n.icon}</span>
+                        <span class="text-[10px] font-bold text-white truncate w-full text-center">${n.name}</span>
+                        <span class="text-[8px] font-mono text-cyan-300 truncate w-full text-center">${n.ip}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleNodeClick(e, nodeId) {
+            e.stopPropagation();
+            if (simState.toolMode === 'delete') {
+                simState.nodes = simState.nodes.filter(n => n.id !== nodeId);
+                simState.links = simState.links.filter(l => l.from !== nodeId && l.to !== nodeId);
+                if (simState.selectedNodeId === nodeId) simState.selectedNodeId = null;
+                renderSimulator();
+                return;
+            }
+
+            if (['utp', 'fiber', 'wireless'].includes(simState.toolMode)) {
+                if (!simState.pendingLinkFrom) {
+                    simState.pendingLinkFrom = nodeId;
+                    showToast('Pilih perangkat kedua untuk menghubungkan kabel/wireless.', 'info');
+                    drawSimulatorElements();
+                } else if (simState.pendingLinkFrom === nodeId) {
+                    simState.pendingLinkFrom = null;
+                    drawSimulatorElements();
+                } else {
+                    const exists = simState.links.some(l => (l.from === simState.pendingLinkFrom && l.to === nodeId) || (l.to === simState.pendingLinkFrom && l.from === nodeId));
+                    if (!exists) {
+                        simState.links.push({
+                            id: 'link_' + Date.now(),
+                            from: simState.pendingLinkFrom,
+                            to: nodeId,
+                            type: simState.toolMode
+                        });
+                        showToast(`Terhubung via ${simState.toolMode.toUpperCase()}!`, 'success');
+                    } else {
+                        showToast('Kedua perangkat tersebut sudah terhubung!', 'warning');
+                    }
+                    simState.pendingLinkFrom = null;
+                    renderSimulator();
+                }
+                return;
+            }
+
+            simState.selectedNodeId = nodeId;
+            const insp = document.getElementById('node-inspector');
+            if (insp) insp.innerHTML = renderNodeInspector();
+            drawSimulatorElements();
+        }
+
+        function startNodeDrag(e, nodeId) {
+            if (simState.toolMode !== 'move') return;
+            const node = simState.nodes.find(n => n.id === nodeId);
+            if (!node) return;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            simState.draggingNodeId = nodeId;
+            simState.dragOffset = { x: clientX - node.x, y: clientY - node.y };
+
+            const onMove = (ev) => {
+                if (!simState.draggingNodeId) return;
+                const cx = ev.touches ? ev.touches[0].clientX : ev.clientX;
+                const cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
+                const canvas = document.getElementById('sim-canvas');
+                if (!canvas) return;
+                node.x = Math.max(40, Math.min(canvas.clientWidth - 40, cx - simState.dragOffset.x));
+                node.y = Math.max(40, Math.min(canvas.clientHeight - 45, cy - simState.dragOffset.y));
+                drawSimulatorElements();
+            };
+
+            const onUp = () => {
+                simState.draggingNodeId = null;
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+                window.removeEventListener('touchmove', onMove);
+                window.removeEventListener('touchend', onUp);
+            };
+
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onUp);
+        }
+
+        function renderNodeInspector() {
+            const node = simState.nodes.find(n => n.id === simState.selectedNodeId);
+            if (!node) {
+                return `<p class="text-xs text-slate-500 italic">Klik salah satu perangkat di kanvas untuk melihat atau mengubah IP Address.</p>`;
+            }
+            return `
+                <div class="space-y-2">
+                    <p class="text-xs font-bold text-cyan-400">⚙️ Properti Perangkat</p>
+                    <div>
+                        <label class="text-[10px] text-slate-400 block">Label Perangkat</label>
+                        <input type="text" value="${node.name}" onchange="updateNodeProp('${node.id}', 'name', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-400 block">Alamat IP / ID</label>
+                        <input type="text" value="${node.ip}" onchange="updateNodeProp('${node.id}', 'ip', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-cyan-300">
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateNodeProp(id, key, val) {
+            const n = simState.nodes.find(item => item.id === id);
+            if (n) {
+                n[key] = val;
+                drawSimulatorElements();
+            }
+        }
+
+        function runSimPingValidation() {
+            if (simState.links.length === 0) {
+                showToast('Gagal Ping: Belum ada perangkat yang terhubung!', 'error');
+                return;
+            }
+            simState.pingActive = true;
+            drawSimulatorElements();
+
+            const scen = simScenarios[simState.scenarioId];
+            const res = scen.validate(simState.nodes, simState.links);
+            if (res.ok) {
+                const stu = getCurrentStudent();
+                stu.simPraktikDone[simState.scenarioId] = true;
+                saveState();
+                showToast(`PING REPLY 64 bytes ttl=64 time=1ms — ${res.msg}`, 'success');
+                setTimeout(() => renderSimulator(), 1200);
+            } else {
+                showToast(`Ping Terhubung, namun skenario belum sesuai: ${res.msg}`, 'warning');
+            }
+        }
+
+        function saveTopologyLocal() {
+            localStorage.setItem('vnl_saved_topo', JSON.stringify({ nodes: simState.nodes, links: simState.links }));
+            showToast('Topologi jaringan berhasil disimpan ke memori lokal!', 'success');
+        }
+
+        function resetSimCanvas() {
+            showConfirm('Reset Kanvas Simulator', 'Hapus seluruh perangkat dan kabel dari area kerja?', () => {
+                simState.nodes = [];
+                simState.links = [];
+                simState.selectedNodeId = null;
+                simState.pendingLinkFrom = null;
+                simState.pingActive = false;
+                renderSimulator();
+                showToast('Area kerja simulator telah dibersihkan.', 'info');
+            });
+        }
+
+        /* ============================================================================
+           7. MODUL 4 – PRAKTIK KONFIGURASI IP ADDRESS
+           ============================================================================ */
+        let ipLabState = {
+            pcs: [
+                { id: 1, name: 'PC 1 (Praktikan)', mode: 'static', ip: '192.168.1.10', mask: '255.255.255.0', gw: '192.168.1.1', dns: '8.8.8.8' },
+                { id: 2, name: 'PC 2 (Server Lokal)', mode: 'static', ip: '192.168.1.11', mask: '255.255.255.0', gw: '192.168.1.1', dns: '8.8.8.8' },
+                { id: 3, name: 'PC 3 (Klien Lab)', mode: 'static', ip: '192.168.1.12', mask: '255.255.255.0', gw: '192.168.1.1', dns: '8.8.8.8' }
+            ],
+            logs: ['[SYSTEM] Laboratorium Konfigurasi IPv4 siap. Silakan uji komunikasi atau simulasikan kesalahan IP.']
+        };
+
+        function isValidIPv4(ip) {
+            const parts = ip.trim().split('.');
+            if (parts.length !== 4) return false;
+            return parts.every(p => /^\d+$/.test(p) && parseInt(p, 10) >= 0 && parseInt(p, 10) <= 255);
+        }
+
+        function getNetworkPrefix(ip, mask) {
+            const ipP = ip.split('.').map(Number);
+            const mP = mask.split('.').map(Number);
+            return ipP.map((octet, idx) => octet & mP[idx]).join('.');
+        }
+
+        function renderIpConfig() {
+            const stu = getCurrentStudent();
+            const container = document.getElementById('view-container');
+
+            container.innerHTML = `
+                <div class="space-y-6">
+                    <!-- Header Info -->
+                    <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-base font-bold text-white">🌐 Simulasi Pengalamatan IPv4 & Troubleshooting</h3>
+                            <p class="text-xs text-slate-300 mt-1">
+                                Atur IP Address, Subnet Mask, Default Gateway, dan DNS untuk 3 komputer dalam satu jaringan LAN (<code class="text-cyan-400">192.168.1.0/24</code>), lalu uji koneksi antar-PC!
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="injectIpError('conflict')" class="px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-500/40 text-xs font-semibold transition">
+                                ⚠️ Simulasi IP Bentrok (Conflict)
+                            </button>
+                            <button onclick="injectIpError('subnet')" class="px-3 py-2 rounded-xl bg-amber-950/80 hover:bg-amber-900 text-amber-300 border border-amber-500/40 text-xs font-semibold transition">
+                                ⚠️ Simulasi Beda Network
+                            </button>
+                            <button onclick="resetIpDefaults()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">
+                                🔄 Reset Standar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3 PC Config Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        ${ipLabState.pcs.map((pc, idx) => `
+                            <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-5 space-y-3">
+                                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xl">🖥️</span>
+                                        <h4 class="font-bold text-sm text-white">${pc.name}</h4>
+                                    </div>
+                                    <select onchange="toggleIpMode(${idx}, this.value)" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-cyan-400 font-semibold">
+                                        <option value="static" ${pc.mode === 'static' ? 'selected' : ''}>Static IP</option>
+                                        <option value="dhcp" ${pc.mode === 'dhcp' ? 'selected' : ''}>DHCP Auto</option>
+                                    </select>
+                                </div>
+
+                                <div class="space-y-2.5 text-xs">
+                                    <div>
+                                        <label class="text-slate-400 block mb-1">IPv4 Address</label>
+                                        <input type="text" value="${pc.ip}" ${pc.mode === 'dhcp' ? 'disabled' : ''} onchange="updateIpField(${idx}, 'ip', this.value)"
+                                            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 font-mono text-white disabled:opacity-50">
+                                    </div>
+                                    <div>
+                                        <label class="text-slate-400 block mb-1">Subnet Mask</label>
+                                        <input type="text" value="${pc.mask}" ${pc.mode === 'dhcp' ? 'disabled' : ''} onchange="updateIpField(${idx}, 'mask', this.value)"
+                                            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 font-mono text-white disabled:opacity-50">
+                                    </div>
+                                    <div>
+                                        <label class="text-slate-400 block mb-1">Default Gateway</label>
+                                        <input type="text" value="${pc.gw}" ${pc.mode === 'dhcp' ? 'disabled' : ''} onchange="updateIpField(${idx}, 'gw', this.value)"
+                                            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 font-mono text-white disabled:opacity-50">
+                                    </div>
+                                    <div>
+                                        <label class="text-slate-400 block mb-1">Preferred DNS Server</label>
+                                        <input type="text" value="${pc.dns}" ${pc.mode === 'dhcp' ? 'disabled' : ''} onchange="updateIpField(${idx}, 'dns', this.value)"
+                                            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 font-mono text-white disabled:opacity-50">
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Action & Terminal Output -->
+                    <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="validateAndPingAllPCs()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow transition">
+                                    ▶ Validasi & Uji Ping Antar-Komputer
+                                </button>
+                            </div>
+                            <div class="text-xs font-mono text-slate-400">
+                                Skor Praktik IP Tertinggi Anda: <strong class="text-emerald-400">${stu.ipPraktikScore}/100</strong>
+                            </div>
+                        </div>
+
+                        <!-- Console Terminal -->
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs space-y-1.5 max-h-60 overflow-y-auto">
+                            ${ipLabState.logs.map(line => `<div class="${line.includes('ERROR') || line.includes('GAGAL') ? 'text-rose-400' : line.includes('SUKSES') || line.includes('Reply') ? 'text-emerald-400' : 'text-cyan-300'}">${line}</div>`).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleIpMode(idx, mode) {
+            ipLabState.pcs[idx].mode = mode;
+            if (mode === 'dhcp') {
+                ipLabState.pcs[idx].ip = `192.168.1.${100 + idx}`;
+                ipLabState.pcs[idx].mask = '255.255.255.0';
+                ipLabState.pcs[idx].gw = '192.168.1.1';
+                ipLabState.pcs[idx].dns = '8.8.8.8';
+                ipLabState.logs.push(`[DHCP] ${ipLabState.pcs[idx].name} memperoleh IP otomatis: ${ipLabState.pcs[idx].ip}`);
+            }
+            renderIpConfig();
+        }
+
+        function updateIpField(idx, field, val) {
+            ipLabState.pcs[idx][field] = val.trim();
+        }
+
+        function injectIpError(type) {
+            if (type === 'conflict') {
+                ipLabState.pcs[1].mode = 'static';
+                ipLabState.pcs[1].ip = ipLabState.pcs[0].ip;
+                ipLabState.logs.push(`[FAULT INJECTION] Simulasi IP Conflict diaktifkan pada PC 2 (IP disamakan dengan PC 1). Klik Validasi untuk menganalisis!`);
+            } else {
+                ipLabState.pcs[2].mode = 'static';
+                ipLabState.pcs[2].ip = '10.10.50.12';
+                ipLabState.logs.push(`[FAULT INJECTION] Simulasi salah segmen jaringan diaktifkan pada PC 3 (10.10.50.12). Klik Validasi untuk menganalisis!`);
+            }
+            renderIpConfig();
+        }
+
+        function resetIpDefaults() {
+            ipLabState.pcs = [
+                { id: 1, name: 'PC 1 (Praktikan)', mode: 'static', ip: '192.168.1.10', mask: '255.255.255.0', gw: '192.168.1.1', dns: '8.8.8.8' },
+                { id: 2, name: 'PC 2 (Server Lokal)', mode: 'static', ip: '192.168.1.11', mask: '255.255.255.0', gw: '192.168.1.1', dns: '8.8.8.8' },
+                { id: 3, name: 'PC 3 (Klien Lab)', mode: 'static', ip: '192.168.1.12', mask: '255.255.255.0', gw: '192.168.1.1', dns: '8.8.8.8' }
+            ];
+            ipLabState.logs = ['[RESET] Konfigurasi IP dikembalikan ke standar 192.168.1.10 - .12 /24.'];
+            renderIpConfig();
+        }
+
+        function validateAndPingAllPCs() {
+            const logs = ['--- Memulai Diagnostik Konfigurasi IPv4 & ICMP Ping ---'];
+            let errors = [];
+
+            // 1. Format Validation
+            ipLabState.pcs.forEach(pc => {
+                if (!isValidIPv4(pc.ip)) errors.push(`Format IP tidak valid pada ${pc.name} (${pc.ip}).`);
+                if (!isValidIPv4(pc.mask)) errors.push(`Format Subnet Mask tidak valid pada ${pc.name}.`);
+                if (!isValidIPv4(pc.gw)) errors.push(`Format Gateway tidak valid pada ${pc.name}.`);
+            });
+
+            // 2. Duplicate IP Check
+            const ips = ipLabState.pcs.map(p => p.ip);
+            const hasDup = ips.some((ip, idx) => ips.indexOf(ip) !== idx);
+            if (hasDup) {
+                errors.push('IP ADDRESS CONFLICT: Terdeteksi dua atau lebih komputer memakai alamat IP yang sama! Setiap host dalam satu jaringan wajib memiliki IP unik.');
+            }
+
+            // 3. Same Network ID Check
+            if (errors.length === 0) {
+                const net0 = getNetworkPrefix(ipLabState.pcs[0].ip, ipLabState.pcs[0].mask);
+                ipLabState.pcs.forEach(pc => {
+                    const net = getNetworkPrefix(pc.ip, pc.mask);
+                    if (net !== net0) {
+                        errors.push(`DESTINATION HOST UNREACHABLE (${pc.name}): Network ID ${net} berbeda dengan ${ipLabState.pcs[0].name} (${net0}). Samakan segmen jaringan!`);
+                    }
+                    const gwNet = getNetworkPrefix(pc.gw, pc.mask);
+                    if (gwNet !== net) {
+                        errors.push(`GATEWAY MISMATCH (${pc.name}): Default Gateway (${pc.gw}) tidak berada dalam satu subnet dengan IP host (${pc.ip}).`);
+                    }
+                });
+            }
+
+            if (errors.length > 0) {
+                errors.forEach(err => logs.push(`[ERROR] ${err}`));
+                logs.push('[DIAGNOSIS] Perbaiki konfigurasi IP di atas lalu jalankan pengujian ulang.');
+                showToast('Ditemukan kesalahan konfigurasi IP! Periksa log diagnostik.', 'error');
+            } else {
+                logs.push(`C:\\> ping ${ipLabState.pcs[1].ip} -t`);
+                logs.push(`Reply from ${ipLabState.pcs[1].ip}: bytes=32 time<1ms TTL=128`);
+                logs.push(`C:\\> ping ${ipLabState.pcs[2].ip} -t`);
+                logs.push(`Reply from ${ipLabState.pcs[2].ip}: bytes=32 time<1ms TTL=128`);
+                logs.push(`[SUKSES] Seluruh komputer berada dalam satu Network ID yang valid dan komunikasi berjalan 100%!`);
+                const stu = getCurrentStudent();
+                stu.ipPraktikScore = 100;
+                saveState();
+                showToast('Konfigurasi IP Valid! Skor Praktik IP: 100', 'success');
+            }
+
+            ipLabState.logs = logs;
+            renderIpConfig();
+        }
+
+        /* ============================================================================
+           8. MODUL 5 – TANTANGAN MISI JARINGAN (7 LEVEL INTERAKTIF)
+           ============================================================================ */
+        const missionLevels = [
+            {
+                level: 1, title: 'Mengenal Perangkat Jaringan', timeLimit: 45,
+                instruction: 'Pilih fungsi yang paling tepat untuk perangkat SWITCH dalam jaringan LAN!',
+                type: 'choice',
+                options: [
+                    'Menghubungkan banyak komputer dalam satu jaringan lokal (LAN) berdasarkan alamat MAC',
+                    'Mengubah sinyal digital menjadi sinyal satelit luar angkasa',
+                    'Memancarkan gelombang Bluetooth jarak 1 meter',
+                    'Mendinginkan suhu ruangan server secara otomatis'
+                ],
+                correctIdx: 0,
+                explanation: 'Switch bekerja pada Layer 2 (Data Link) untuk meneruskan frame data antarperangkat dalam satu jaringan LAN menggunakan tabel MAC Address.'
+            },
+            {
+                level: 2, title: 'Membangun Jaringan PAN', timeLimit: 45,
+                instruction: 'Anda ingin menyambungkan Smartphone dengan Smartwatch dan Headset TWS di ruang kelas. Pilih kombinasi teknologi & jarak yang tepat!',
+                type: 'choice',
+                options: [
+                    'Kabel Fiber Optic Single-Mode dengan jarak 20 Kilometer',
+                    'Bluetooth Low Energy (PAN) dengan jarak maksimal ±10 Meter',
+                    'Kabel UTP Cat6 dengan konektor RJ45 sepanjang 100 Meter',
+                    'Antena Parabola VSAT frekuensi C-Band'
+                ],
+                correctIdx: 1,
+                explanation: 'PAN (Personal Area Network) menggunakan Bluetooth dengan konsumsi daya rendah untuk menghubungkan perangkat pribadi dalam jarak maksimal 10 meter.'
+            },
+            {
+                level: 3, title: 'Membangun Jaringan LAN Lab', timeLimit: 50,
+                instruction: 'Lab TJKT memiliki 20 PC yang harus terhubung ke 1 Server lokal dengan kecepatan stabil 1 Gbps. Perangkat & media apa yang wajib dipasang?',
+                type: 'choice',
+                options: [
+                    'Switch Gigabit 24-Port + Kabel UTP Cat6 + Konektor RJ45',
+                    '20 Modem Dial-Up + Kabel Telepon',
+                    '1 Smartwatch + Bluetooth Dongle',
+                    'Antena Yagi Directional 50 km'
+                ],
+                correctIdx: 0,
+                explanation: 'Topologi Star LAN standar laboratorium menggunakan Switch 24-Port dan kabel UTP Cat6 (RJ45) untuk kecepatan stabil hingga 1 Gbps.'
+            },
+            {
+                level: 4, title: 'Membangun Jaringan WLAN Sekolah', timeLimit: 50,
+                instruction: 'Area perpustakaan sekolah membutuhkan akses internet tanpa kabel untuk laptop siswa. Konfigurasi WLAN manakah yang benar?',
+                type: 'choice',
+                options: [
+                    'Pasang Access Point terhubung ke jaringan lokal, aktifkan SSID & keamanan WPA2-PSK',
+                    'Tarik kabel UTP langsung ke setiap smartphone siswa',
+                    'Matikan fitur Wi-Fi pada semua laptop dan gunakan Infrared',
+                    'Gunakan IP Public tanpa router lokal'
+                ],
+                correctIdx: 0,
+                explanation: 'WLAN menggunakan Access Point untuk memancarkan sinyal Wi-Fi (SSID) yang diamankan dengan enkripsi WPA2/WPA3.'
+            },
+            {
+                level: 5, title: 'Membangun Jaringan MAN Kota Sorong', timeLimit: 60,
+                instruction: 'Pemerintah Kota Sorong menghubungkan jaringan Kantor Walikota, Dinas Pendidikan, dan SMKN 1 Kota Sorong (jarak 12 km). Infrastruktur apa yang paling ideal?',
+                type: 'choice',
+                options: [
+                    'Backbone Fiber Optic antargedung dengan Router di tiap lokasi (MAN)',
+                    'Kabel UTP tunggal sepanjang 12 kilometer tanpa penguat',
+                    'Jaringan Bluetooth tethering dari satu HP',
+                    'Kabel USB extender antargedung'
+                ],
+                correctIdx: 0,
+                explanation: 'Kabel UTP maksimal hanya 100 meter. Untuk jaringan MAN sejauh 12 km antargedung, Fiber Optic dan Router adalah solusi standar industri.'
+            },
+            {
+                level: 6, title: 'Membangun Jaringan WAN Antarpulau', timeLimit: 60,
+                instruction: 'Kantor pusat di Jakarta ingin terhubung secara real-time dengan cabang di Kota Sorong, Papua Barat Daya. Komponen WAN apakah yang dibutuhkan?',
+                type: 'choice',
+                options: [
+                    'Router Gateway di tiap cabang yang terhubung melalui layanan ISP / VPN WAN',
+                    'Switch Unmanaged 8-port di tengah laut',
+                    'Koneksi Wi-Fi langsung dari Jakarta ke Sorong',
+                    'Kabel Coaxial RG58'
+                ],
+                correctIdx: 0,
+                explanation: 'WAN lintas pulau memanfaatkan infrastruktur ISP (kabel laut fiber optic / satelit) yang dihubungkan melalui perangkat Router di masing-masing lokasi.'
+            },
+            {
+                level: 7, title: 'Troubleshooting Gangguan Jaringan', timeLimit: 60,
+                instruction: 'KASUS: PC-05 di Lab TJKT tidak bisa terhubung ke Server (192.168.1.2). Setelah dicek, IP PC-05 adalah 192.168.10.5 dengan Subnet Mask 255.255.255.0. Apa penyebab & solusinya?',
+                type: 'choice',
+                options: [
+                    'Beda Network ID (192.168.10.0 vs 192.168.1.0); ubah IP PC-05 menjadi 192.168.1.5',
+                    'Monitor PC-05 terlalu kecil sehingga paket data tidak muat',
+                    'Server harus diganti dengan printer jaringan',
+                    'Mouse PC-05 harus diganti ke Bluetooth'
+                ],
+                correctIdx: 0,
+                explanation: 'Dengan Subnet Mask 255.255.255.0 (/24), tiga oktet pertama harus sama (192.168.1.x) agar perangkat dapat berkomunikasi langsung tanpa router.'
+            }
+        ];
+
+        let activeMissionIdx = null;
+        let missionTimeLeft = 0;
+        let missionResult = null;
+
+        function renderMisi() {
+            const stu = getCurrentStudent();
+            const container = document.getElementById('view-container');
+
+            if (activeMissionIdx !== null) {
+                const m = missionLevels[activeMissionIdx];
+                container.innerHTML = `
+                    <div class="max-w-3xl mx-auto space-y-5">
+                        <div class="bg-cyber-panel border border-cyan-500/40 rounded-2xl p-6 shadow-xl">
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-5">
+                                <div>
+                                    <span class="text-xs font-mono text-cyan-400">LEVEL ${m.level} OF 7</span>
+                                    <h3 class="text-xl font-bold text-white">${m.title}</h3>
+                                </div>
+                                <div class="px-4 py-2 rounded-xl bg-slate-900 border border-amber-500/40 text-amber-400 font-mono font-bold text-sm">
+                                    ⏱️ <span id="mission-timer">${missionTimeLeft}</span> detik
+                                </div>
+                            </div>
+
+                            <p class="text-sm lg:text-base text-slate-200 font-medium mb-5 leading-relaxed">${m.instruction}</p>
+
+                            <div class="space-y-3">
+                                ${m.options.map((opt, idx) => `
+                                    <button onclick="submitMissionAnswer(${idx})" ${missionResult ? 'disabled' : ''}
+                                        class="w-full text-left p-4 rounded-xl border transition text-sm
+                                        ${missionResult
+                                            ? (idx === m.correctIdx ? 'bg-emerald-950/60 border-emerald-500 text-emerald-200' : idx === missionResult.chosen ? 'bg-rose-950/60 border-rose-500 text-rose-200' : 'bg-slate-900/50 border-slate-800 text-slate-400')
+                                            : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200 hover:border-cyan-500'}">
+                                        <span class="font-bold mr-2 text-cyan-400">${String.fromCharCode(65 + idx)}.</span> ${opt}
+                                    </button>
+                                `).join('')}
+                            </div>
+
+                            ${missionResult ? `
+                                <div class="mt-6 p-4 rounded-xl ${missionResult.success ? 'bg-emerald-950/40 border border-emerald-500/40' : 'bg-rose-950/40 border border-rose-500/40'}">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <h4 class="font-bold text-sm ${missionResult.success ? 'text-emerald-400' : 'text-rose-400'}">
+                                            ${missionResult.success ? `🎉 Misi Berhasil! (+${missionResult.stars} Bintang)` : '❌ Misi Belum Berhasil'}
+                                        </h4>
+                                        <span class="text-lg">${'⭐'.repeat(missionResult.stars)}${'☆'.repeat(3 - missionResult.stars)}</span>
+                                    </div>
+                                    <p class="text-xs text-slate-300 mt-1"><strong>Pembahasan:</strong> ${m.explanation}</p>
+                                    <div class="mt-4 flex gap-2">
+                                        <button onclick="exitMission()" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">Kembali ke Peta Misi</button>
+                                        ${!missionResult.success ? `<button onclick="startMission(${activeMissionIdx})" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">Ulangi Misi</button>` : ''}
+                                    </div>
+                                </div>
+                            ` : `
+                                <div class="mt-6 flex justify-end">
+                                    <button onclick="exitMission()" class="text-xs text-slate-400 hover:text-white">← Batal & Kembali</button>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // Mission Map Grid
+            container.innerHTML = `
+                <div class="space-y-6">
+                    <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-white">🎯 Peta Tantangan Misi Jaringan TJKT</h3>
+                            <p class="text-xs text-slate-300 mt-1">Selesaikan ke-7 misi sebelum waktu habis untuk meraih maksimal 3 bintang per level!</p>
+                        </div>
+                        <div class="px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 font-bold text-sm">
+                            Total Bintang: ${Object.values(stu.misiStars).reduce((a, b) => a + b, 0)} / 21 ⭐
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${missionLevels.map((m, idx) => {
+                            const stars = stu.misiStars[m.level] || 0;
+                            return `
+                                <div class="bg-cyber-panel border ${stars > 0 ? 'border-emerald-500/40' : 'border-cyber-border'} rounded-2xl p-5 flex flex-col justify-between hover:border-cyan-500/50 transition">
+                                    <div>
+                                        <div class="flex items-center justify-between mb-2">
+                                            <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-400 font-mono text-xs font-bold">LEVEL ${m.level}</span>
+                                            <span class="text-sm">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>
+                                        </div>
+                                        <h4 class="font-bold text-base text-white mb-1">${m.title}</h4>
+                                        <p class="text-xs text-slate-400 line-clamp-2 mb-4">${m.instruction}</p>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+                                        <span class="text-[11px] text-slate-400">⏱️ ${m.timeLimit} detik</span>
+                                        <button onclick="startMission(${idx})" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition">
+                                            ${stars > 0 ? 'Main Lagi' : 'Mulai Misi'}
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function startMission(idx) {
+            if (activeInterval) clearInterval(activeInterval);
+            activeMissionIdx = idx;
+            missionTimeLeft = missionLevels[idx].timeLimit;
+            missionResult = null;
+            renderMisi();
+
+            activeInterval = setInterval(() => {
+                missionTimeLeft--;
+                const timerEl = document.getElementById('mission-timer');
+                if (timerEl) timerEl.textContent = missionTimeLeft;
+                if (missionTimeLeft <= 0) {
+                    clearInterval(activeInterval);
+                    activeInterval = null;
+                    missionResult = { success: false, stars: 0, chosen: -1 };
+                    showToast('Waktu habis! Silakan coba kembali misi ini.', 'warning');
+                    renderMisi();
+                }
+            }, 1000);
+        }
+
+        function submitMissionAnswer(chosenIdx) {
+            if (activeInterval) {
+                clearInterval(activeInterval);
+                activeInterval = null;
+            }
+            const m = missionLevels[activeMissionIdx];
+            const isCorrect = chosenIdx === m.correctIdx;
+            let stars = 0;
+            if (isCorrect) {
+                const ratio = missionTimeLeft / m.timeLimit;
+                stars = ratio >= 0.6 ? 3 : ratio >= 0.3 ? 2 : 1;
+                const stu = getCurrentStudent();
+                stu.misiStars[m.level] = Math.max(stu.misiStars[m.level] || 0, stars);
+                saveState();
+            }
+            missionResult = { success: isCorrect, stars, chosen: chosenIdx };
+            renderMisi();
+        }
+
+        function exitMission() {
+            if (activeInterval) {
+                clearInterval(activeInterval);
+                activeInterval = null;
+            }
+            activeMissionIdx = null;
+            missionResult = null;
+            renderMisi();
+        }
+
+        /* ============================================================================
+           9. MODUL 6 – BANK SOAL (45 SOAL: 30 PG, 10 B/S, 5 STUDI KASUS) & UJIAN
+           ============================================================================ */
+        const questionBank = [
+            // 30 Pilihan Ganda (A, B, C, D, E)
+            { type: 'PG', q: 'Pengertian jaringan komputer yang paling tepat adalah...', opts: ['Dua atau lebih perangkat komputer yang saling terhubung untuk bertukar data dan sumber daya', 'Satu komputer super cepat tanpa koneksi luar', 'Kumpulan monitor yang dipasang di ruang server', 'Perangkat lunak pengolah kata perkantoran', 'Sistem kelistrikan gedung bertingkat'], ans: 0, exp: 'Jaringan komputer menghubungkan dua atau lebih perangkat untuk berbagi data, informasi, dan sumber daya.' },
+            { type: 'PG', q: 'Urutan klasifikasi jaringan komputer dari jangkauan terkecil hingga terbesar adalah...', opts: ['PAN – LAN – WLAN – MAN – WAN', 'WAN – MAN – LAN – PAN – WLAN', 'LAN – PAN – MAN – WAN – WLAN', 'MAN – WAN – PAN – LAN – WLAN', 'PAN – WAN – LAN – MAN – WLAN'], ans: 0, exp: 'PAN (±10m) -> LAN/WLAN (gedung) -> MAN (kota) -> WAN (global).' },
+            { type: 'PG', q: 'Jaringan pribadi yang menghubungkan smartphone dengan headset Bluetooth termasuk jenis...', opts: ['PAN', 'LAN', 'MAN', 'WAN', 'SAN'], ans: 0, exp: 'Personal Area Network (PAN) mencakup jarak sangat dekat sekitar 1-10 meter.' },
+            { type: 'PG', q: 'Standar protokol IEEE yang mengatur jaringan nirkabel Wi-Fi (WLAN) adalah...', opts: ['IEEE 802.11', 'IEEE 802.3', 'IEEE 802.15', 'IEEE 802.1Q', 'IEEE 1394'], ans: 0, exp: 'IEEE 802.11 adalah standar internasional untuk Wireless LAN (Wi-Fi).' },
+            { type: 'PG', q: 'Standar protokol IEEE untuk jaringan kabel Ethernet (LAN) adalah...', opts: ['IEEE 802.3', 'IEEE 802.11', 'IEEE 802.15.1', 'IEEE 802.16', 'IEEE 802.5'], ans: 0, exp: 'IEEE 802.3 merupakan standar fisik dan data link untuk kabel Ethernet.' },
+            { type: 'PG', q: 'Perangkat keras yang terpasang pada motherboard komputer agar dapat terhubung ke jaringan disebut...', opts: ['NIC (Network Interface Card)', 'PSU (Power Supply Unit)', 'GPU (Graphics Processing Unit)', 'HDD (Hard Disk Drive)', 'CMOS Battery'], ans: 0, exp: 'NIC atau LAN Card berfungsi sebagai antarmuka fisik antara komputer dan media jaringan.' },
+            { type: 'PG', q: 'Konektor standar yang digunakan pada ujung kabel UTP untuk jaringan LAN adalah...', opts: ['RJ45', 'RJ11', 'BNC', 'SC/LC', 'HDMI'], ans: 0, exp: 'RJ45 memiliki 8 pin sesuai dengan 8 urat kabel UTP.' },
+            { type: 'PG', q: 'Susunan warna kabel UTP tipe Straight-Through standar T568B dimulai dari pin 1 adalah...', opts: ['Putih Oranye – Oranye – Putih Hijau – Biru – Putih Biru – Hijau – Putih Cokelat – Cokelat', 'Putih Hijau – Hijau – Putih Oranye – Biru – Putih Biru – Oranye – Putih Cokelat – Cokelat', 'Putih Biru – Biru – Putih Oranye – Oranye – Putih Hijau – Hijau – Putih Cokelat – Cokelat', 'Oranye – Putih Oranye – Hijau – Putih Hijau – Biru – Putih Biru – Cokelat – Putih Cokelat', 'Merah – Kuning – Hijau – Biru – Ungu – Hitam – Putih – Abu-abu'], ans: 0, exp: 'T568B dimulai dengan Putih Oranye, Oranye, Putih Hijau, Biru, Putih Biru, Hijau, Putih Cokelat, Cokelat.' },
+            { type: 'PG', q: 'Jarak maksimal efektif transmisi data menggunakan kabel tembaga UTP tanpa repeater adalah...', opts: ['100 meter', '10 meter', '1 kilometer', '10 kilometer', '500 meter'], ans: 0, exp: 'Batas maksimal panjang segmen kabel UTP sesuai standar TIA/EIA adalah 100 meter.' },
+            { type: 'PG', q: 'Perangkat jaringan yang bekerja menghubungkan dua atau lebih jaringan dengan segmen IP berbeda adalah...', opts: ['Router', 'Switch Unmanaged', 'Hub', 'Patch Panel', 'Tang Crimping'], ans: 0, exp: 'Router bekerja pada Layer 3 (Network) untuk melakukan routing paket antar jaringan berbeda.' },
+            { type: 'PG', q: 'Media transmisi yang mengirimkan data menggunakan pulsa cahaya berkecepatan sangat tinggi adalah...', opts: ['Kabel Fiber Optic', 'Kabel UTP Cat5', 'Kabel Coaxial RG6', 'Gelombang Ultrasonik', 'Kabel Telepon RJ11'], ans: 0, exp: 'Fiber Optic menggunakan inti kaca/plastik untuk menghantarkan sinyal cahaya bebas interferensi elektromagnetik.' },
+            { type: 'PG', q: 'Jaringan antarkantor dinas pemerintah yang tersebar di seluruh wilayah Kota Sorong termasuk kategori...', opts: ['MAN', 'PAN', 'CAN', 'USB', 'NFC'], ans: 0, exp: 'Metropolitan Area Network (MAN) menghubungkan beberapa gedung dalam satu kota.' },
+            { type: 'PG', q: 'Topologi jaringan LAN yang paling banyak digunakan saat ini dengan satu Switch sebagai pusat koneksi adalah...', opts: ['Topologi Star', 'Topologi Bus', 'Topologi Ring', 'Topologi Token', 'Topologi Daisy Chain'], ans: 0, exp: 'Topologi Star menggunakan Switch/Hub pusat sehingga jika satu kabel klien putus, klien lain tetap aktif.' },
+            { type: 'PG', q: 'Kepanjangan dari ISP dalam layanan jaringan WAN adalah...', opts: ['Internet Service Provider', 'Internal System Protocol', 'Integrated Switch Port', 'Internet Security Policy', 'International Server Proxy'], ans: 0, exp: 'ISP adalah perusahaan penyedia jasa sambungan internet dan jaringan WAN.' },
+            { type: 'PG', q: 'Alamat IPv4 terdiri dari berapa bit biner?', opts: ['32 bit', '16 bit', '64 bit', '128 bit', '8 bit'], ans: 0, exp: 'IPv4 terdiri dari 32 bit yang dibagi menjadi 4 oktet masing-masing 8 bit.' },
+            { type: 'PG', q: 'Alamat IP 192.168.1.10 termasuk ke dalam kelas IPv4...', opts: ['Kelas C', 'Kelas A', 'Kelas B', 'Kelas D', 'Kelas E'], ans: 0, exp: 'Rentang oktet pertama Kelas C adalah 192 hingga 223.' },
+            { type: 'PG', q: 'Subnet mask default untuk alamat IP Kelas C (prefix /24) adalah...', opts: ['255.255.255.0', '255.0.0.0', '255.255.0.0', '255.255.255.128', '255.255.255.252'], ans: 0, exp: 'Prefix /24 berarti 24 bit bernilai 1, menghasilkan 255.255.255.0.' },
+            { type: 'PG', q: 'Layanan jaringan yang berfungsi memberikan alamat IP secara otomatis kepada perangkat klien disebut...', opts: ['DHCP (Dynamic Host Configuration Protocol)', 'DNS (Domain Name System)', 'FTP (File Transfer Protocol)', 'SMTP (Simple Mail Transfer Protocol)', 'HTTP (Hypertext Transfer Protocol)'], ans: 0, exp: 'DHCP server mendistribusikan IP Address, Subnet Mask, Gateway, dan DNS secara otomatis.' },
+            { type: 'PG', q: 'Layanan yang menerjemahkan nama domain (misal smkn1sorong.sch.id) menjadi alamat IP adalah...', opts: ['DNS', 'DHCP', 'ARP', 'ICMP', 'SSH'], ans: 0, exp: 'Domain Name System (DNS) bertugas memetakan nama domain ke alamat IP server.' },
+            { type: 'PG', q: 'Perintah Command Prompt (CMD) yang digunakan untuk menguji konektivitas jaringan ke alamat IP tujuan adalah...', opts: ['ping', 'dir', 'cls', 'mkdir', 'format'], ans: 0, exp: 'Perintah ping mengirimkan paket ICMP Echo Request untuk mengecek konektivitas dan latensi.' },
+            { type: 'PG', q: 'Perintah pada Windows CMD untuk melihat konfigurasi IP Address, Subnet Mask, dan Gateway komputer adalah...', opts: ['ipconfig', 'netstat -r', 'chkdsk', 'tasklist', 'attrib'], ans: 0, exp: 'ipconfig menampilkan detail konfigurasi antarmuka jaringan TCP/IP pada Windows.' },
+            { type: 'PG', q: 'Alat ukur yang digunakan teknisi TJKT untuk memeriksa urutan dan kelayakan koneksi kabel UTP RJ45 adalah...', opts: ['LAN Tester', 'Multimeter Analog', 'OTDR', 'Splicer', 'Oscilloscope'], ans: 0, exp: 'LAN Tester menguji apakah seluruh 8 pin kabel UTP terhubung sesuai urutan.' },
+            { type: 'PG', q: 'Alat yang digunakan untuk memasang konektor RJ45 ke kabel UTP disebut...', opts: ['Crimping Tool', 'Fusion Splicer', 'Punch Down Tool', 'Solder Uap', 'Wire Stripper Optik'], ans: 0, exp: 'Tang Crimping menekan pin tembaga RJ45 agar menancap ke urat kabel UTP.' },
+            { type: 'PG', q: 'Pita frekuensi gelombang radio yang umum digunakan pada perangkat Wi-Fi modern dual-band adalah...', opts: ['2.4 GHz dan 5 GHz', '88 MHz dan 108 MHz', '900 MHz dan 1800 MHz', '50 Hz dan 60 Hz', '10 GHz dan 20 GHz'], ans: 0, exp: 'Wi-Fi dual-band beroperasi pada frekuensi 2.4 GHz (jangkauan luas) dan 5 GHz (kecepatan tinggi).' },
+            { type: 'PG', q: 'Keunggulan utama jaringan WLAN dibandingkan LAN kabel bagi siswa di lingkungan sekolah adalah...', opts: ['Mobilitas tinggi tanpa terikat kabel fisik', 'Kecepatan selalu lebih tinggi dari fiber optic', 'Sinyal tidak pernah terhalang tembok beton', 'Tidak memerlukan daya listrik pada Access Point', 'Bebas dari ancaman penyadapan tanpa enkripsi'], ans: 0, exp: 'WLAN memungkinkan pengguna bergerak bebas menggunakan laptop/HP di area jangkauan hotspot.' },
+            { type: 'PG', q: 'Perangkat yang mengubah sinyal analog/optik dari ISP menjadi sinyal digital agar dapat digunakan router lokal adalah...', opts: ['Modem / ONT', 'Switch Layer 2', 'Bluetooth Adapter', 'Printer Server', 'KVM Switch'], ans: 0, exp: 'Modem (Modulator Demodulator) atau ONT pada jaringan fiber mengubah sinyal dari jalur ISP.' },
+            { type: 'PG', q: 'Pesan "Request Timed Out" saat melakukan perintah ping menandakan bahwa...', opts: ['Paket permintaan tidak mendapat balasan dari host tujuan dalam batas waktu tertentu', 'Koneksi berjalan sangat cepat di bawah 1 ms', 'Kabel UTP memiliki kecepatan 10 Gbps', 'DNS Server berhasil menerjemahkan domain', 'Kapasitas harddisk server penuh'], ans: 0, exp: 'Request Timed Out berarti paket tidak sampai atau diblokir firewall sehingga tidak ada balasan.' },
+            { type: 'PG', q: 'Pesan "Destination Host Unreachable" umumnya terjadi karena...', opts: ['Komputer pengirim tidak memiliki rute ke jaringan tujuan atau kabel lokal terputus', 'Kecepatan internet terlalu tinggi', 'Monitor dalam mode hemat daya', 'Keyboard tidak terdeteksi BIOS', 'IP Address sudah menggunakan IPv6'], ans: 0, exp: 'Destination Host Unreachable menunjukkan tidak ada jalur/gateway menuju host tujuan.' },
+            { type: 'PG', q: 'Komponen penilaian akhir pada aplikasi Virtual Network Lab TJKT yang memiliki bobot terbesar (40%) adalah...', opts: ['Praktik Simulasi', 'Pemahaman Materi', 'Tantangan Misi', 'Ujian Akhir', 'Kehadiran Fisik'], ans: 0, exp: 'Pembelajaran vokasi SMK menekankan keterampilan praktik dengan bobot 40%.' },
+            { type: 'PG', q: 'Contoh jaringan WAN terbesar yang digunakan oleh miliaran manusia di seluruh dunia saat ini adalah...', opts: ['Internet', 'Intranet Lab', 'Bluetooth PAN', 'Ethernet Lokal', 'Infrared'], ans: 0, exp: 'Internet menghubungkan jutaan jaringan lokal dan metropolitan di seluruh benua.' },
+
+            // 10 Benar / Salah
+            { type: 'BS', q: 'Jaringan PAN memiliki jangkauan yang lebih luas dibandingkan jaringan MAN.', opts: ['Benar', 'Salah'], ans: 1, exp: 'Salah. PAN hanya mencakup ±10 meter, sedangkan MAN mencakup satu wilayah kota (10-50 km).' },
+            { type: 'BS', q: 'Switch berfungsi meneruskan data ke port tujuan berdasarkan alamat fisik MAC Address.', opts: ['Benar', 'Salah'], ans: 0, exp: 'Benar. Switch menyimpan tabel MAC Address untuk mengirim frame secara efisien ke port tujuan.' },
+            { type: 'BS', q: 'Kabel Fiber Optic sangat rentan terhadap gangguan induksi gelombang elektromagnetik dibandingkan kabel tembaga UTP.', opts: ['Benar', 'Salah'], ans: 1, exp: 'Salah. Karena menghantarkan cahaya (bukan listrik), Fiber Optic kebal terhadap interferensi elektromagnetik.' },
+            { type: 'BS', q: 'Dua komputer dalam satu jaringan LAN boleh menggunakan alamat IPv4 yang sama persis agar saling terhubung.', opts: ['Benar', 'Salah'], ans: 1, exp: 'Salah. Penggunaan IP yang sama akan menyebabkan IP Address Conflict sehingga komunikasi gagal.' },
+            { type: 'BS', q: 'Default Gateway adalah alamat IP dari antarmuka Router yang menjadi pintu keluar jaringan lokal menuju jaringan lain.', opts: ['Benar', 'Salah'], ans: 0, exp: 'Benar. Paket menuju luar subnet akan dikirimkan melalui Default Gateway.' },
+            { type: 'BS', q: 'Access Point pada jaringan WLAN berfungsi mengubah sinyal jaringan kabel menjadi sinyal gelombang radio Wi-Fi.', opts: ['Benar', 'Salah'], ans: 0, exp: 'Benar. Access Point menjembatani klien nirkabel dengan jaringan LAN kabel.' },
+            { type: 'BS', q: 'Jaringan LAN di laboratorium komputer sekolah selalu membutuhkan satelit luar angkasa agar antar-PC bisa berbagi file.', opts: ['Benar', 'Salah'], ans: 1, exp: 'Salah. Komunikasi lokal antar-PC di lab cukup menggunakan Switch dan kabel UTP/WLAN lokal.' },
+            { type: 'BS', q: 'Mode pengalamatan DHCP memudahkan administrator karena klien tidak perlu mengisi IP Address secara manual satu per satu.', opts: ['Benar', 'Salah'], ans: 0, exp: 'Benar. DHCP mengotomatiskan pemberian konfigurasi IP pada puluhan hingga ratusan klien.' },
+            { type: 'BS', q: 'Kabel UTP tipe Cross-Over digunakan untuk menghubungkan perangkat yang sejenis secara langsung (misal PC ke PC) pada perangkat lawas.', opts: ['Benar', 'Salah'], ans: 0, exp: 'Benar. Kabel Cross menukar pin TX dan RX untuk koneksi langsung perangkat sejenis.' },
+            { type: 'BS', q: 'Batas kelulusan (KKM) ujian akhir pada modul Virtual Network Lab TJKT adalah 75.', opts: ['Benar', 'Salah'], ans: 0, exp: 'Benar. Siswa dinyatakan lulus kompetensi jika meraih nilai minimal 75.' },
+
+            // 5 Studi Kasus
+            { type: 'KASUS', q: '[STUDI KASUS 1] Di Lab TJKT SMKN 1 Kota Sorong, 10 komputer terhubung ke Switch. PC-1 (192.168.1.10/24) dapat ping ke PC-2 (192.168.1.11/24), tetapi gagal ping ke PC-3 yang memiliki IP 192.168.2.12/24. Tindakan perbaikan paling tepat adalah...', opts: ['Mengubah IP PC-3 agar berada dalam segmen 192.168.1.x/24 (misal 192.168.1.12)', 'Mengganti monitor PC-3 dengan layar LED', 'Menghapus sistem operasi pada PC-1', 'Memutuskan kabel listrik Switch utama', 'Mengganti kabel UTP menjadi kabel HDMI'], ans: 0, exp: 'Karena menggunakan Switch Layer 2 tanpa Router, seluruh PC harus berada pada Network ID yang sama (192.168.1.0/24).' },
+            { type: 'KASUS', q: '[STUDI KASUS 2] Sebuah perusahaan rintisan memiliki 2 gedung kantor di Kota Sorong yang berjarak 4 km. Mereka membutuhkan koneksi data berkecepatan tinggi dan stabil antar kedua gedung tersebut. Desain jaringan dan media transmisi terbaik adalah...', opts: ['Jaringan MAN menggunakan Backbone Fiber Optic dan Router di kedua gedung', 'Jaringan PAN menggunakan Bluetooth versi 5.0', 'Kabel UTP Cat5e yang ditarik langsung sepanjang 4 km tanpa perangkat tambahan', 'Hotspot tethering dari satu smartphone di gedung A', 'Kabel USB 3.0 sepanjang 4 km'], ans: 0, exp: 'Jarak 4 km antargedung dalam satu kota merupakan skala MAN dan membutuhkan Fiber Optic agar tidak terjadi redaman sinyal.' },
+            { type: 'KASUS', q: '[STUDI KASUS 3] Siswa melaporkan laptop mereka terhubung ke Wi-Fi sekolah (Connected), namun tidak bisa membuka situs web apa pun di browser. Saat dicek dengan ping 8.8.8.8 berhasil, tetapi ping google.com gagal. Bagian konfigurasi manakah yang bermasalah?', opts: ['DNS Server tidak valid atau tidak merespons', 'Kabel VGA laptop longgar', 'Kapasitas RAM laptop kurang', 'Kecerahan layar terlalu rendah', 'Baterai laptop di bawah 50%'], ans: 0, exp: 'Ping ke IP (8.8.8.8) berhasil menandakan koneksi internet aktif, namun gagal ke nama domain menandakan masalah pada resolusi DNS.' },
+            { type: 'KASUS', q: '[STUDI KASUS 4] Lampu indikator port nomor 7 pada Switch di laboratorium padam padahal kabel UTP sudah tercolok ke PC-07 dan PC-07 dalam keadaan menyala. Langkah troubleshooting pertama yang paling logis dilakukan teknisi adalah...', opts: ['Memeriksa kelayakan kabel UTP dan konektor RJ45 menggunakan LAN Tester atau mencoba port Switch lain', 'Menginstal ulang seluruh aplikasi perkantoran di PC-07', 'Membeli gedung laboratorium baru', 'Mengganti password Wi-Fi kepala sekolah', 'Memformat harddisk server utama'], ans: 0, exp: 'Lampu indikator port padam menandakan masalah lapisan fisik (kabel putus, crimping RJ45 lepas, atau port NIC/Switch rusak).' },
+            { type: 'KASUS', q: '[STUDI KASUS 5] Seorang guru ingin menghubungkan laptopnya ke proyektor nirkabel dan wireless presenter di dalam ruang kelas berjarak 3 meter tanpa menggunakan jaringan internet sekolah. Jenis jaringan yang terbentuk adalah...', opts: ['PAN (Personal Area Network)', 'WAN (Wide Area Network)', 'MAN (Metropolitan Area Network)', 'Backbone Antarbenua', 'ISP Core Network'], ans: 0, exp: 'Koneksi langsung antarperangkat pribadi dalam jarak 3 meter di ruang kelas merupakan implementasi PAN.' }
+        ];
+
+        let examSession = {
+            active: false,
+            finished: false,
+            questions: [],
+            answers: {},
+            timeLeft: 1800, // 30 minutes
+            score: 0,
+            correctCount: 0
+        };
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startExam() {
+            if (activeInterval) clearInterval(activeInterval);
+            // Shuffle questions and shuffle options for PG & KASUS
+            const shuffledQ = shuffleArray(questionBank).map((item, idx) => {
+                if (item.type === 'BS') {
+                    return { ...item, uid: idx, shuffledOpts: item.opts.map((t, i) => ({ text: t, origIdx: i })) };
+                }
+                const mappedOpts = item.opts.map((t, i) => ({ text: t, origIdx: i }));
+                return { ...item, uid: idx, shuffledOpts: shuffleArray(mappedOpts) };
+            });
+
+            examSession = {
+                active: true,
+                finished: false,
+                questions: shuffledQ,
+                answers: {},
+                timeLeft: 1800,
+                score: 0,
+                correctCount: 0
+            };
+
+            renderUjian();
+
+            activeInterval = setInterval(() => {
+                examSession.timeLeft--;
+                const el = document.getElementById('exam-timer');
+                if (el) {
+                    const m = Math.floor(examSession.timeLeft / 60).toString().padStart(2, '0');
+                    const s = (examSession.timeLeft % 60).toString().padStart(2, '0');
+                    el.textContent = `${m}:${s}`;
+                }
+                if (examSession.timeLeft <= 0) {
+                    finishExam(true);
+                }
+            }, 1000);
+        }
+
+        function selectExamOption(qIdx, origOptIdx) {
+            examSession.answers[qIdx] = origOptIdx;
+            // Update answered counter
+            const counter = document.getElementById('exam-answered-count');
+            if (counter) counter.textContent = Object.keys(examSession.answers).length;
+        }
+
+        function finishExam(autoTimeout = false) {
+            if (activeInterval) {
+                clearInterval(activeInterval);
+                activeInterval = null;
+            }
+            let correct = 0;
+            examSession.questions.forEach((q, idx) => {
+                if (examSession.answers[idx] === q.ans) correct++;
+            });
+            const score = Math.round((correct / examSession.questions.length) * 100);
+            examSession.active = false;
+            examSession.finished = true;
+            examSession.correctCount = correct;
+            examSession.score = score;
+
+            const stu = getCurrentStudent();
+            stu.ujianScore = Math.max(stu.ujianScore || 0, score);
+            stu.ujianHistory.unshift({
+                date: new Date().toLocaleString('id-ID'),
+                score,
+                correct,
+                total: examSession.questions.length
+            });
+            saveState();
+
+            showToast(autoTimeout ? `Waktu ujian habis! Nilai Anda: ${score}` : `Ujian selesai! Nilai Anda: ${score}`, score >= 75 ? 'success' : 'warning');
+            renderUjian();
+        }
+
+        function renderUjian() {
+            const stu = getCurrentStudent();
+            const container = document.getElementById('view-container');
+
+            // 1. Active Exam View
+            if (examSession.active) {
+                const m = Math.floor(examSession.timeLeft / 60).toString().padStart(2, '0');
+                const s = (examSession.timeLeft % 60).toString().padStart(2, '0');
+
+                container.innerHTML = `
+                    <div class="space-y-5">
+                        <!-- Sticky Exam Header -->
+                        <div class="bg-cyber-panel border border-cyan-500/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 sticky top-16 z-10 shadow-xl">
+                            <div class="flex items-center gap-4">
+                                <span class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-400 font-mono font-bold text-sm">
+                                    ⏱️ <span id="exam-timer">${m}:${s}</span>
+                                </span>
+                                <span class="text-xs text-slate-300">
+                                    Terjawab: <strong id="exam-answered-count" class="text-cyan-400">${Object.keys(examSession.answers).length}</strong> / ${examSession.questions.length} Soal
+                                </span>
+                            </div>
+                            <button onclick="showConfirm('Selesaikan Ujian', 'Apakah Anda yakin ingin mengumpulkan seluruh jawaban ujian sekarang?', () => finishExam(false))"
+                                class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition">
+                                ✅ Kumpulkan Jawaban
+                            </button>
+                        </div>
+
+                        <!-- Questions List -->
+                        <div class="space-y-4">
+                            ${examSession.questions.map((q, idx) => `
+                                <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-5">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="px-2.5 py-0.5 rounded-md bg-slate-800 text-cyan-400 font-mono text-[11px] font-semibold">
+                                            Soal #${idx + 1} • ${q.type === 'PG' ? 'Pilihan Ganda' : q.type === 'BS' ? 'Benar / Salah' : 'Studi Kasus'}
+                                        </span>
+                                    </div>
+                                    <p class="text-sm font-medium text-white mb-3 leading-relaxed">${q.q}</p>
+                                    <div class="space-y-2">
+                                        ${q.shuffledOpts.map((opt, oIdx) => `
+                                            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 cursor-pointer text-xs lg:text-sm text-slate-200 transition">
+                                                <input type="radio" name="exam_q_${idx}" value="${opt.origIdx}"
+                                                    ${examSession.answers[idx] === opt.origIdx ? 'checked' : ''}
+                                                    onchange="selectExamOption(${idx}, ${opt.origIdx})" class="mt-0.5 accent-cyan-500">
+                                                <span><strong class="text-cyan-400 mr-1.5">${String.fromCharCode(65 + oIdx)}.</strong> ${opt.text}</span>
+                                            </label>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 2. Exam Result & Explanation View
+            if (examSession.finished) {
+                const passed = examSession.score >= 75;
+                container.innerHTML = `
+                    <div class="space-y-6">
+                        <div class="bg-cyber-panel border ${passed ? 'border-emerald-500/50' : 'border-rose-500/50'} rounded-2xl p-6 text-center space-y-3">
+                            <span class="text-4xl">${passed ? '🎓' : '📘'}</span>
+                            <h3 class="text-2xl font-extrabold text-white">Hasil Ujian Akhir TJKT</h3>
+                            <p class="text-sm text-slate-300">Peserta: <strong>${stu.name}</strong> (${stu.className})</p>
+                            <div class="inline-block px-8 py-4 rounded-2xl bg-slate-900 border border-slate-800 my-2">
+                                <p class="text-xs text-slate-400 uppercase">Skor Akhir Ujian</p>
+                                <p class="text-4xl font-black ${passed ? 'text-emerald-400' : 'text-rose-400'}">${examSession.score}</p>
+                                <p class="text-xs text-slate-300 mt-1">Benar ${examSession.correctCount} dari ${examSession.questions.length} soal (KKM: 75)</p>
+                            </div>
+                            <div>
+                                <span class="px-4 py-1.5 rounded-full text-xs font-bold ${passed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}">
+                                    ${passed ? 'STATUS: LULUS KOMPETENSI' : 'STATUS: BELUM MENCAPAI KKM (SILAKAN ULANGI)'}
+                                </span>
+                            </div>
+                            <div class="pt-3 flex justify-center gap-3">
+                                <button onclick="startExam()" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">🔄 Ulangi Ujian (Soal Acak)</button>
+                                <button onclick="navigate('nilai')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">🏆 Lihat Rapor Nilai</button>
+                            </div>
+                        </div>
+
+                        <!-- Answer Review & Explanations -->
+                        <div class="space-y-3">
+                            <h4 class="font-bold text-base text-white">📋 Pembahasan Jawaban Ujian</h4>
+                            ${examSession.questions.map((q, idx) => {
+                                const userAns = examSession.answers[idx];
+                                const isRight = userAns === q.ans;
+                                return `
+                                    <div class="bg-cyber-panel border ${isRight ? 'border-emerald-500/30' : 'border-rose-500/30'} rounded-2xl p-4 text-xs space-y-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-bold text-slate-300">Soal #${idx + 1} (${q.type})</span>
+                                            <span class="${isRight ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}">${isRight ? '✔ Benar' : '✘ Salah'}</span>
+                                        </div>
+                                        <p class="text-sm text-white font-medium">${q.q}</p>
+                                        <p class="text-slate-400">Jawaban Anda: <span class="${isRight ? 'text-emerald-300' : 'text-rose-300'}">${userAns !== undefined ? q.opts[userAns] : 'Tidak dijawab'}</span></p>
+                                        <p class="text-emerald-300">Kunci Jawaban: <strong>${q.opts[q.ans]}</strong></p>
+                                        <p class="p-2.5 rounded-lg bg-slate-900/90 text-slate-300 border border-slate-800">💡 <strong>Pembahasan:</strong> ${q.exp}</p>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 3. Exam Intro Screen
+            container.innerHTML = `
+                <div class="max-w-3xl mx-auto bg-cyber-panel border border-cyber-border rounded-2xl p-6 lg:p-8 space-y-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-3xl">📝</div>
+                        <div>
+                            <h3 class="text-xl font-bold text-white">Ujian Evaluasi Kompetensi TJKT</h3>
+                            <p class="text-xs text-slate-400">Dasar-Dasar Teknik Jaringan Komputer dan Telekomunikasi • Fase E</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                            <p class="text-lg font-bold text-cyan-400">45</p>
+                            <p class="text-[11px] text-slate-400">Total Soal Acak</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                            <p class="text-lg font-bold text-white">30 / 10 / 5</p>
+                            <p class="text-[11px] text-slate-400">PG / B-S / Kasus</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                            <p class="text-lg font-bold text-amber-400">30 Menit</p>
+                            <p class="text-[11px] text-slate-400">Durasi Timer</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                            <p class="text-lg font-bold text-emerald-400">75</p>
+                            <p class="text-[11px] text-slate-400">Batas Kelulusan</p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800 text-xs text-slate-300 space-y-1.5">
+                        <p class="font-bold text-white">Ketentuan Ujian:</p>
+                        <p>• Urutan soal dan pilihan jawaban diacak secara otomatis pada setiap sesi ujian.</p>
+                        <p>• Materi ujian mencakup PAN, LAN, WLAN, MAN, WAN, perangkat keras jaringan, topologi, IP Address, dan troubleshooting.</p>
+                        <p>• Nilai tertinggi Anda saat ini: <strong class="text-emerald-400">${stu.ujianScore}/100</strong></p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="startExam()" class="px-6 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 transition">
+                            🚀 Mulai Kerjakan Ujian Sekarang
+                        </button>
+                        <button onclick="navigate('dashboard')" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium transition">
+                            Kembali ke Dashboard
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ============================================================================
+           10. MODUL 8 – RAPOR & SISTEM PENILAIAN TERBOBOT
+           ============================================================================ */
+        function renderNilai() {
+            const stu = getCurrentStudent();
+            const g = calculateGrades(stu);
+            const container = document.getElementById('view-container');
+
+            container.innerHTML = `
+                <div id="printable-report" class="max-w-4xl mx-auto bg-cyber-panel border border-cyber-border rounded-2xl p-6 lg:p-8 space-y-6">
+                    <!-- Header Laporan -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+                        <div>
+                            <p class="text-xs font-mono text-cyan-400 uppercase">SMK NEGERI 1 KOTA SORONG • PROGRAM KEAHLIAN TJKT</p>
+                            <h2 class="text-2xl font-bold text-white mt-1">Laporan Hasil Belajar Laboratorium Virtual</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Mata Pelajaran: Dasar-Dasar TJKT (Fase E) • Guru: Anang Susilo Utomo, S.T.</p>
+                        </div>
+                        <button onclick="window.print()" class="no-print px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow transition">
+                            🖨️ Cetak Laporan Nilai
+                        </button>
+                    </div>
+
+                    <!-- Identitas & Nilai Akhir -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="md:col-span-2 bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-1.5 text-sm">
+                            <p><span class="text-slate-400 inline-block w-32">Nama Siswa</span>: <strong class="text-white">${stu.name}</strong></p>
+                            <p><span class="text-slate-400 inline-block w-32">Kelas / Fase</span>: <strong class="text-white">${stu.className} / Fase E</strong></p>
+                            <p><span class="text-slate-400 inline-block w-32">Progress Modul</span>: <strong class="text-cyan-400">${g.progressPct}% Selesai</strong></p>
+                            <p><span class="text-slate-400 inline-block w-32">Aktivitas Terakhir</span>: <span class="text-slate-300 text-xs">${stu.lastActive}</span></p>
+                        </div>
+                        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex flex-col items-center justify-center text-center">
+                            <span class="text-xs text-slate-400 uppercase font-semibold">Nilai Akhir Terbobot</span>
+                            <span class="text-4xl font-black text-white my-1">${g.finalScore}</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold border ${g.badgeColor}">${g.predikat}</span>
+                        </div>
+                    </div>
+
+                    <!-- Rincian Komponen Penilaian -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
+                                    <th class="py-3 px-4">Komponen Penilaian</th>
+                                    <th class="py-3 px-4">Bobot</th>
+                                    <th class="py-3 px-4">Skor Mentah</th>
+                                    <th class="py-3 px-4">Kontribusi Nilai</th>
+                                    <th class="py-3 px-4">Keterangan Capaian</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70 text-slate-200">
+                                <tr>
+                                    <td class="py-3.5 px-4 font-semibold">1. Pemahaman Materi (5 Topik)</td>
+                                    <td class="py-3.5 px-4 font-mono text-cyan-400">20%</td>
+                                    <td class="py-3.5 px-4 font-mono">${g.avgMateri}</td>
+                                    <td class="py-3.5 px-4 font-mono font-bold">${(g.avgMateri * 0.20).toFixed(1)}</td>
+                                    <td class="py-3.5 px-4 text-xs text-slate-400">${g.materiDoneCount}/5 materi diselesaikan</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3.5 px-4 font-semibold">2. Praktik Simulasi & Konfigurasi IP</td>
+                                    <td class="py-3.5 px-4 font-mono text-cyan-400">40%</td>
+                                    <td class="py-3.5 px-4 font-mono">${g.avgPraktik}</td>
+                                    <td class="py-3.5 px-4 font-mono font-bold">${(g.avgPraktik * 0.40).toFixed(1)}</td>
+                                    <td class="py-3.5 px-4 text-xs text-slate-400">${g.simDoneCount}/5 lab & IP skor ${stu.ipPraktikScore}</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3.5 px-4 font-semibold">3. Tantangan Misi Jaringan (7 Level)</td>
+                                    <td class="py-3.5 px-4 font-mono text-cyan-400">20%</td>
+                                    <td class="py-3.5 px-4 font-mono">${g.avgMisi}</td>
+                                    <td class="py-3.5 px-4 font-mono font-bold">${(g.avgMisi * 0.20).toFixed(1)}</td>
+                                    <td class="py-3.5 px-4 text-xs text-slate-400">${g.totalStars}/21 bintang terkumpul</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3.5 px-4 font-semibold">4. Ujian Evaluasi Akhir</td>
+                                    <td class="py-3.5 px-4 font-mono text-cyan-400">20%</td>
+                                    <td class="py-3.5 px-4 font-mono">${g.avgUjian}</td>
+                                    <td class="py-3.5 px-4 font-mono font-bold">${(g.avgUjian * 0.20).toFixed(1)}</td>
+                                    <td class="py-3.5 px-4 text-xs text-slate-400">${g.avgUjian >= 75 ? 'Lulus KKM (≥75)' : 'Belum Lulus KKM'}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Skala Predikat -->
+                    <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800 text-xs text-slate-400 flex flex-wrap gap-4 justify-between">
+                        <span><strong>Kriteria Predikat:</strong></span>
+                        <span class="text-emerald-400">90–100: Sangat Baik</span>
+                        <span class="text-cyan-400">80–89: Baik</span>
+                        <span class="text-amber-400">75–79: Cukup</span>
+                        <span class="text-rose-400">&lt; 75: Perlu Bimbingan</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ============================================================================
+           11. MODUL 7 – DASHBOARD GURU (LOGIN, CRUD SISWA, MONITORING, CSV EXPORT)
+           ============================================================================ */
+        function renderGuru() {
+            const container = document.getElementById('view-container');
+
+            if (!appState.teacherLoggedIn) {
+                container.innerHTML = `
+                    <div class="max-w-md mx-auto bg-cyber-panel border border-amber-500/30 rounded-2xl p-6 lg:p-8 shadow-2xl space-y-5 mt-6">
+                        <div class="text-center space-y-1">
+                            <div class="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-3xl mx-auto mb-2">👨‍🏫</div>
+                            <h3 class="text-xl font-bold text-white">Login Dashboard Guru TJKT</h3>
+                            <p class="text-xs text-slate-400">SMK Negeri 1 Kota Sorong • Anang Susilo Utomo, S.T.</p>
+                        </div>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="text-xs text-slate-300 block mb-1">Username Guru</label>
+                                <input id="guru-user" type="text" value="guru" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-300 block mb-1">PIN / Password Akses</label>
+                                <input id="guru-pass" type="password" placeholder="Masukkan PIN (Default: tjkt2026)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
+                            </div>
+                            <p class="text-[11px] text-slate-400">Petunjuk PIN Demo: <code class="text-amber-400">tjkt2026</code></p>
+                            <button onclick="loginGuru()" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow transition">
+                                Masuk Dashboard Guru
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const studentEntries = Object.entries(appState.students);
+            const incompleteStudents = studentEntries.filter(([_, s]) => calculateGrades(s).progressPct < 100);
+
+            container.innerHTML = `
+                <div id="printable-report" class="space-y-6">
+                    <!-- Top Guru Header -->
+                    <div class="bg-cyber-panel border border-amber-500/30 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-mono text-amber-400">ADMINISTRATOR LABORATORIUM TJKT</span>
+                            <h2 class="text-xl font-bold text-white">Dashboard Monitoring & Evaluasi Siswa</h2>
+                            <p class="text-xs text-slate-400">Guru Pengampu: Anang Susilo Utomo, S.T. • SMK Negeri 1 Kota Sorong</p>
+                        </div>
+                        <div class="no-print flex flex-wrap gap-2">
+                            <button onclick="exportStudentsCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                                📥 Export CSV
+                            </button>
+                            <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition">
+                                🖨️ Cetak Laporan
+                            </button>
+                            <button onclick="logoutGuru()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition">
+                                Keluar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tambah Siswa Baru & Grafik Perkembangan -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Form Tambah Siswa -->
+                        <div class="no-print bg-cyber-panel border border-cyber-border rounded-2xl p-5 space-y-3">
+                            <h3 class="text-sm font-bold text-white">➕ Tambah Data Siswa</h3>
+                            <input id="new-stu-name" type="text" placeholder="Nama Lengkap Siswa" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+                            <select id="new-stu-class" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+                                <option value="X TJKT 1">X TJKT 1</option>
+                                <option value="X TJKT 2">X TJKT 2</option>
+                                <option value="X TJKT 3">X TJKT 3</option>
+                            </select>
+                            <button onclick="addNewStudentByTeacher()" class="w-full py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition">
+                                Simpan Siswa ke Daftar
+                            </button>
+                            <div class="pt-3 border-t border-slate-800">
+                                <p class="text-xs font-semibold text-amber-400 mb-1">⚠️ Belum Selesai 100% (${incompleteStudents.length} Siswa):</p>
+                                <ul class="text-xs text-slate-400 space-y-1 max-h-28 overflow-y-auto">
+                                    ${incompleteStudents.map(([_, s]) => `<li>• ${s.name} (${s.className}) — ${calculateGrades(s).progressPct}%</li>`).join('') || '<li>Semua siswa telah tuntas!</li>'}
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Grafik Batang Perbandingan Nilai Akhir Siswa -->
+                        <div class="lg:col-span-2 bg-cyber-panel border border-cyber-border rounded-2xl p-5">
+                            <h3 class="text-sm font-bold text-white mb-4">📊 Grafik Capaian Nilai Akhir & Progress Siswa</h3>
+                            <div class="space-y-3">
+                                ${studentEntries.map(([id, s]) => {
+                                    const g = calculateGrades(s);
+                                    return `
+                                        <div class="space-y-1">
+                                            <div class="flex justify-between text-xs">
+                                                <span class="font-semibold text-slate-200">${s.name} <span class="text-slate-400">(${s.className})</span></span>
+                                                <span class="font-mono text-cyan-400">Nilai: <strong>${g.finalScore}</strong> (${g.predikat}) • Progress: ${g.progressPct}%</span>
+                                            </div>
+                                            <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                                                <div class="h-full bg-gradient-to-r from-cyan-500 to-emerald-500 rounded-full" style="width: ${g.finalScore}%"></div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Rekap Lengkap Siswa -->
+                    <div class="bg-cyber-panel border border-cyber-border rounded-2xl p-5 overflow-x-auto">
+                        <h3 class="text-sm font-bold text-white mb-4">📋 Rekapitulasi Aktivitas & Nilai Siswa</h3>
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-400 uppercase">
+                                    <th class="py-3 px-3">Nama Siswa</th>
+                                    <th class="py-3 px-3">Kelas</th>
+                                    <th class="py-3 px-3">Materi</th>
+                                    <th class="py-3 px-3">Praktik Sim</th>
+                                    <th class="py-3 px-3">Misi ⭐</th>
+                                    <th class="py-3 px-3">Ujian</th>
+                                    <th class="py-3 px-3">Nilai Akhir</th>
+                                    <th class="py-3 px-3">Predikat</th>
+                                    <th class="no-print py-3 px-3">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70 text-slate-200">
+                                ${studentEntries.map(([id, s]) => {
+                                    const g = calculateGrades(s);
+                                    const isCurrent = id === appState.currentStudentId;
+                                    return `
+                                        <tr class="${isCurrent ? 'bg-cyan-950/20' : ''}">
+                                            <td class="py-3 px-3 font-semibold">${s.name} ${isCurrent ? '<span class="text-[10px] text-cyan-400">(Aktif)</span>' : ''}</td>
+                                            <td class="py-3 px-3">${s.className}</td>
+                                            <td class="py-3 px-3 font-mono">${g.materiDoneCount}/5 (${g.avgMateri})</td>
+                                            <td class="py-3 px-3 font-mono">${g.simDoneCount}/5 (IP:${s.ipPraktikScore})</td>
+                                            <td class="py-3 px-3 font-mono">${g.totalStars}/21</td>
+                                            <td class="py-3 px-3 font-mono">${s.ujianScore}</td>
+                                            <td class="py-3 px-3 font-mono font-bold text-white">${g.finalScore}</td>
+                                            <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] border ${g.badgeColor}">${g.predikat}</span></td>
+                                            <td class="no-print py-3 px-3 flex gap-1.5">
+                                                <button onclick="switchActiveStudent('${id}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-cyan-600 text-[11px] transition">Aktifkan</button>
+                                                ${id !== 'stu_default' ? `<button onclick="deleteStudent('${id}')" class="px-2 py-1 rounded bg-rose-950 hover:bg-rose-700 text-rose-300 text-[11px] transition">Hapus</button>` : ''}
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function loginGuru() {
+            const u = document.getElementById('guru-user').value.trim();
+            const p = document.getElementById('guru-pass').value.trim();
+            if (u === 'guru' && p === 'tjkt2026') {
+                appState.teacherLoggedIn = true;
+                saveState();
+                showToast('Login Dashboard Guru berhasil!', 'success');
+                renderGuru();
+            } else {
+                showToast('Username atau PIN salah! Gunakan PIN: tjkt2026', 'error');
+            }
+        }
+
+        function logoutGuru() {
+            appState.teacherLoggedIn = false;
+            saveState();
+            renderGuru();
+        }
+
+        function addNewStudentByTeacher() {
+            const name = document.getElementById('new-stu-name').value.trim();
+            const cls = document.getElementById('new-stu-class').value;
+            if (!name) {
+                showToast('Masukkan nama siswa terlebih dahulu!', 'warning');
+                return;
+            }
+            const id = 'stu_' + Date.now();
+            const newStu = JSON.parse(JSON.stringify(defaultStudentData));
+            newStu.name = name;
+            newStu.className = cls;
+            appState.students[id] = newStu;
+            saveState();
+            showToast(`Siswa ${name} berhasil ditambahkan!`, 'success');
+            renderGuru();
+        }
+
+        function switchActiveStudent(id) {
+            appState.currentStudentId = id;
+            saveState();
+            showToast(`Sesi aktif beralih ke: ${appState.students[id].name}`, 'info');
+            renderGuru();
+        }
+
+        function deleteStudent(id) {
+            showConfirm('Hapus Data Siswa', `Hapus data ${appState.students[id].name} secara permanen?`, () => {
+                delete appState.students[id];
+                if (appState.currentStudentId === id) appState.currentStudentId = 'stu_default';
+                saveState();
+                renderGuru();
+                showToast('Data siswa telah dihapus.', 'info');
+            });
+        }
+
+        function exportStudentsCSV() {
+            const headers = ['Nama Siswa', 'Kelas', 'Materi Selesai', 'Rata2 Materi', 'Praktik Sim', 'Skor IP', 'Total Bintang Misi', 'Nilai Ujian', 'Nilai Akhir', 'Predikat'];
+            const rows = Object.values(appState.students).map(s => {
+                const g = calculateGrades(s);
+                return [
+                    `"${s.name}"`,
+                    `"${s.className}"`,
+                    `${g.materiDoneCount}/5`,
+                    g.avgMateri,
+                    `${g.simDoneCount}/5`,
+                    s.ipPraktikScore,
+                    g.totalStars,
+                    s.ujianScore,
+                    g.finalScore,
+                    `"${g.predikat}"`
+                ].join(',');
+            });
+
+            const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', 'Rekap_Nilai_Virtual_Lab_TJKT_SMKN1Sorong.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('File CSV laporan nilai berhasil diunduh!', 'success');
+        }
+
+        /* ============================================================================
+           12. INITIALIZATION ON WINDOW LOAD
+           ============================================================================ */
+        window.onload = function () {
+            loadState();
+            loadSavedTopology();
+            syncAuthView();
+            if (appState.studentLoggedIn || appState.teacherLoggedIn) {
+                renderDashboard();
+            }
+        };
+    </script>
+</body>
+</html>
